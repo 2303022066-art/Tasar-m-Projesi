@@ -102,8 +102,8 @@ Kaynaklar: https://neon.com/docs/introduction/plans · https://neon.com/docs/int
 | Faz 0 | tamamlandı |
 | Faz 1 | tamamlandı |
 | Faz 2 | tamamlandı |
-| Faz 3 | tamamlandı, onay bekliyor |
-| Faz 4 | bekliyor |
+| Faz 3 | tamamlandı |
+| Faz 4 | kod tamam, barındırma bekliyor |
 | Faz 5 | bekliyor |
 
 ## Yasal uyarı
