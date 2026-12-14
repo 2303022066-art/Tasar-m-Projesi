@@ -99,8 +99,8 @@ Kaynaklar: https://neon.com/docs/introduction/plans · https://neon.com/docs/int
 
 | Faz | Durum |
 | --- | --- |
-| Faz 0 | devam ediyor |
-| Faz 1 | bekliyor |
+| Faz 0 | tamamlandı |
+| Faz 1 | tamamlandı, onay bekliyor |
 | Faz 2 | bekliyor |
 | Faz 3 | bekliyor |
 | Faz 4 | bekliyor |
