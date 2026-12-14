@@ -38,6 +38,25 @@ def _adim_ozeti(satirlar: dict[str, int | None], ozet: str) -> str:
     return "\n".join(md) + "\n"
 
 
+def hepsini_calistir(
+    conn, baslangic: date | None, bitis: date, durum: KaynakDurumu
+) -> dict[str, int | None]:
+    """Tüm veri modüllerini sırayla çalıştırır (modül başına commit). Dönüş: modül → satır."""
+    sayilar: dict[str, int | None] = {}
+    for ad in MODULLER:
+        try:
+            mod = importlib.import_module(f"ml.ingest.{ad}")
+            n = mod.cek(conn, _baslangic(conn, mod, baslangic), bitis, durum)
+            conn.commit()
+            sayilar[ad] = n
+        except Exception as e:  # noqa: BLE001 — bozuk modül hattı düşürmez
+            conn.rollback()
+            sayilar[ad] = None
+            durum.isaretle(ad, ATLANDI, f"{type(e).__name__}: {e}"[:500])
+            log.error("Modül atlandı: %s — %s", ad, e)
+    return sayilar
+
+
 def main() -> None:
     gunluk_ayarla()
     ap = argparse.ArgumentParser(description=__doc__)
@@ -46,19 +65,8 @@ def main() -> None:
     a = ap.parse_args()
     bit = a.bitis or date.today()
     durum = KaynakDurumu()
-    sayilar: dict[str, int | None] = {}
     with baglan() as conn:
-        for ad in MODULLER:
-            try:
-                mod = importlib.import_module(f"ml.ingest.{ad}")
-                n = mod.cek(conn, _baslangic(conn, mod, a.baslangic), bit, durum)
-                conn.commit()
-                sayilar[ad] = n
-            except Exception as e:  # noqa: BLE001 — bozuk modül hattı düşürmez
-                conn.rollback()
-                sayilar[ad] = None
-                durum.isaretle(ad, ATLANDI, f"{type(e).__name__}: {e}"[:500])
-                log.error("Modül atlandı: %s — %s", ad, e)
+        sayilar = hepsini_calistir(conn, a.baslangic, bit, durum)
     for ad, n in sayilar.items():
         print(f"{ad}: {'atlandı' if n is None else f'{n} satır'}")
     ozet = durum.ozet()
