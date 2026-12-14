@@ -14,6 +14,10 @@ bildirim:
   yon_orani_alt: 0.30        # Geçmiş benzer olaylarda yükseliş oranı alt eşiği
   min_ornek: 8               # Bildirim için gerekli en az benzer olay sayısı
   kuru_calistirma: true      # true iken bildirimler gönderilmez, yalnızca kaydedilir
+  # Faz 2 kararı (2026-12-14, ekip onayı): yön modeli saf modeli geçemedi ve olasılıkları
+  # aşırı özgüvenli (FAZ_2 §2) → model olasılığına bağlı bildirim KAPALI başlar.
+  # Yalnızca olay motoru (|B| >= min_ornek ve yon_orani eşikleri) bildirim tetikler.
+  model_olasilik_bildirimi: false
 
 # Olay etki motoru (benzer geçmiş olaylardan dağılım çıkarımı)
 olay_motoru:
@@ -22,6 +26,13 @@ olay_motoru:
   kantiller: [0.10, 0.50, 0.90]
   en_yakin_ornek: 3          # Arayüzde gösterilecek en benzer geçmiş olay sayısı
   aktor_oncelikli: true      # Aynı aktörün geçmiş olayları öncelikli kullanılır
+  yorum_yon_esigi: 0.55      # etki yorumunda yön: yon_orani >= 0.55 yukarı, <= 0.45 aşağı, arası belirsiz
+  # Sızıntı koruması: örnek b'nin h-günlük getirisi, yeni olay bilindiği anda gerçekleşmiş olmalı.
+  # Olay anında en geç t_b(e) - 2 kapanışı kesin bilinir (FOMC 21.00 TSİ örneği) → konum(t_b(b)) + h <= konum(t_b(e)) - 2
+  gerceklesme_payi_is_gunu: 2
+  # t_b kuralı: olay TSİ 15.30'dan (gram kapanışının kur bileşeni) ÖNCE biliniyorsa aynı gün,
+  # değilse sonraki TR iş günü. Kapanış hem kur (15.30) hem ons (~00.00) bileşenini içerir.
+  kesim_saati_tsi: "15:30"
 
 # Üst tür birleştirme: örnek sayısı azsa aynı üst türün olayları birleştirilir
 ust_tur_birlestirme:
