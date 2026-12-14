@@ -36,12 +36,16 @@ olay_motoru:
 
 # Üst tür birleştirme: örnek sayısı azsa aynı üst türün olayları birleştirilir
 ust_tur_birlestirme:
-  parasal_gevseme: true
-  parasal_sikilasma: true
-  para_politikasi_sabit: true
-  altin_talebi: true
-  risk_istahi_azalma: true
-  abd_makro: false   # abd_makro zıt yönleri (beklenti altı/üstü) birleştirir → varsayılan kapalı; Faz 3'te işaret tutarlılığı kontrol edilir
+  # Faz 3 tutarlılık kontrolü (2026-12-14, ml.events.seed_catalog → docs/katalog_ozet.md):
+  # alt türlerin yön oranının TABAN ORANA göre fazlası hiçbir üst türde iki ufukta da aynı
+  # işarette değil → agent_prompt kuralı gereği tüm birleştirmeler KAPALI. Etki: yalnızca
+  # 8'den az örneği olan türler (şu an etkili_kisi_risk_uyarisi) "yeterli veri yok" döner.
+  parasal_gevseme: false
+  parasal_sikilasma: false
+  para_politikasi_sabit: false
+  altin_talebi: false        # tek alt tür; birleştirme anlamsız
+  risk_istahi_azalma: false
+  abd_makro: false           # zıt yönleri birleştirir; ayrıca kontrolde tutarsız
 
 # Haber önem filtresi (duygu_skoru = P(pos) - P(neg), ProsusAI/finbert)
 onem_filtresi:
