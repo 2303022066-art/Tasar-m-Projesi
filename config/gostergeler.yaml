@@ -16,7 +16,7 @@ gostergeler:
     kaynak: evds
     kaynak_kodu: "TP.DK.USD.A.YTL"
     birim: "TL"
-    ek_gecikme_is_gunu: 0
+    ek_gecikme_is_gunu: -1  # EVDS geçerlilik tarihiyle damgalar: d tarihli kur d-1 iş günü ~15.30'da açıklanır (doğrulama: 2026-12-14 16.46 TSİ'de 15.12 tarihli kur EVDS'de mevcuttu)
     yedek: {kaynak: yfinance, kaynak_kodu: "USDTRY=X"}
     not: "TCMB gösterge (indikatif) alış kuru, ~15.30 TSİ. EVDS3: https://evds3.tcmb.gov.tr/igmevdsms-dis/ (anahtar 'key' başlığında). Gram türetmede kullanılır."
   - kod: EURTRY
@@ -24,7 +24,7 @@ gostergeler:
     kaynak: evds
     kaynak_kodu: "TP.DK.EUR.A.YTL"
     birim: "TL"
-    ek_gecikme_is_gunu: 0
+    ek_gecikme_is_gunu: -1  # EVDS geçerlilik tarihiyle damgalar: d tarihli kur d-1 iş günü ~15.30'da açıklanır (doğrulama: 2026-12-14 16.46 TSİ'de 15.12 tarihli kur EVDS'de mevcuttu)
     yedek: null
     not: "Faz 1'de EVDS belgesiyle doğrulanacak"
   - kod: DXY

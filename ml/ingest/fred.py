@@ -95,7 +95,8 @@ def cek(conn, baslangic: date, bitis: date, durum: KaynakDurumu) -> int:
     return toplam
 
 
-def varsayilan_baslangic(conn, kodlar) -> date:
+def varsayilan_baslangic(conn, kodlar=None) -> date:
+    kodlar = kodlar if kodlar is not None else fred_tanimlari()
     sonlar = [son_tarih(conn, k) for k in kodlar]
     if not sonlar or any(s is None for s in sonlar):
         return VARSAYILAN_BASLANGIC

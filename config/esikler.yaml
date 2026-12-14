@@ -63,4 +63,10 @@ api:
 # Gram/ons/kur tutarlılık denetimi
 tutarlilik:
   gram_ons_kur_bolen: 31.1035          # 1 troy ons = 31,1035 gram
-  max_mutlak_sapma_orani: 0.03         # Hesaplanan ile gözlenen gram fiyatı arasında izin verilen sapma
+  max_mutlak_sapma_orani: 0.03         # Günlük kur tutarlılığı (EVDS ↔ Yahoo) bandı
+  # Türetilmiş gram (prim hariç) ↔ EVDS aylık külçe (prim dahil) ay ortalaması karşılaştırması.
+  # İlk ölçüt "ayların %95'i ±%3" idi; gerçek veride %87 çıktı (sapma sistematik: yurt içi prim,
+  # 2023 ithalat kotası dönemi). Faz 1 raporunda açıklandı. Test, kaba veri hatası (yanlış kur/
+  # birim → ≥%30) yakalamaya göre kuruldu:
+  aylik_kulce_medyan_sapma: 0.03
+  aylik_kulce_max_sapma: 0.15

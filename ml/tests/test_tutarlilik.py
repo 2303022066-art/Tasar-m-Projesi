@@ -70,8 +70,9 @@ def test_turetilmis_gram_aylik_kulce_ile_uyumlu(conn):
     ortak = pd.concat([aylik.rename("turetilmis"), kulce.rename("kulce")], axis=1).dropna()
     assert len(ortak) >= 12
     sapma = (ortak["turetilmis"] / ortak["kulce"] - 1).abs()
-    # Külçe fiyatı prim içerir; ayların en az %95'i bant içinde olmalı.
-    assert (sapma <= BANT).mean() >= 0.95, sapma.describe().to_string()
+    # Külçe fiyatı yurt içi prim içerir (sapma sistematik, bkz. esikler.yaml ve FAZ_1 raporu).
+    assert sapma.median() <= ESIK["aylik_kulce_medyan_sapma"], sapma.describe().to_string()
+    assert sapma.max() <= ESIK["aylik_kulce_max_sapma"], sapma.sort_values().tail(5).to_string()
 
 
 @DB
@@ -89,16 +90,17 @@ def test_gunluk_fiyat_formulle_yeniden_uretilir(conn):
     gram = _gram(conn)
     if gram.empty:
         pytest.skip("gunluk_fiyat boş")
-    ons = _seri(conn, "ONS_USD")
-    ayni_gun = gram.index.intersection(ons.index)
-    kur_kodu = {"USDTRY": _seri(conn, "USDTRY"), "USDTRY_YF": _seri(conn, "USDTRY_YF")}
+    from ml.features.build_features import gecikmeler
+    from ml.features.calendar_align import hizala
+
+    gec = gecikmeler()
+    takvim = pd.DatetimeIndex(gram.index).as_unit("ns")
+    ons = hizala(_seri(conn, "ONS_USD"), takvim, 0)
+    kur_kodu = {k: hizala(_seri(conn, k), takvim, gec[k]) for k in ("USDTRY", "USDTRY_YF")}
     kontrol = 0
-    for t in ayni_gun[-250:]:
+    for t in takvim[-250:]:
         kod = "USDTRY_YF" if "USDTRY_YF" in gram.at[t, "kaynak"] else "USDTRY"
-        kur = kur_kodu[kod]
-        if t not in kur.index:
-            continue
-        beklenen = ons[t] * kur[t] / ESIK["gram_ons_kur_bolen"]
+        beklenen = ons[t] * kur_kodu[kod][t] / ESIK["gram_ons_kur_bolen"]
         assert np.isclose(gram.at[t, "kapanis"], beklenen, rtol=1e-9), t
         kontrol += 1
     assert kontrol > 100

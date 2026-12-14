@@ -11,6 +11,7 @@ Zaman modeli
   - ABD piyasaları (yfinance): s günü kapanışı TSİ ~00.00'da kesinleşir, yani
     kesmeden önce → ek_gecikme = 0.
   - FRED: s günü değeri s+1 iş günü yayımlanır → ek_gecikme = 1.
+  - EVDS kurları: d tarihli (geçerlilik) kur d-1 iş günü 15.30'da açıklanır → ek_gecikme = -1.
   - Diğerleri: config/gostergeler.yaml `ek_gecikme_is_gunu`.
 * Tatil ve eksik günler yalnızca GEÇMİŞ değerle doldurulur (as-of / forward-fill).
   Geriye doğru doldurma YOKTUR: serinin ilk erişilebilir gözleminden önceki satırlar NaN kalır.
@@ -44,8 +45,10 @@ def erisim_tarihi(gozlem_tarihi: pd.DatetimeIndex, ek_gecikme_is_gunu: int) -> p
     """
     idx = pd.DatetimeIndex(gozlem_tarihi).normalize()
     yuvarlanmis = idx + pd.offsets.BDay(0)  # hafta sonu → pazartesi; iş günü aynen kalır
-    if ek_gecikme_is_gunu <= 0:
+    if ek_gecikme_is_gunu == 0:
         return yuvarlanmis
+    # Negatif gecikme: gözlem kendi tarihinden ÖNCE açıklanır (ör. EVDS kuru geçerlilik
+    # tarihiyle damgalanır; d tarihli kur d-1 günü 15.30'da açıklanır).
     return yuvarlanmis + pd.offsets.BDay(ek_gecikme_is_gunu)
 
 

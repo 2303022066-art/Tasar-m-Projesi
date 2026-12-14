@@ -92,7 +92,8 @@ def test_url_ve_baslik_anahtar_ayrimi(monkeypatch):
         assert url.startswith(tcmb_evds.TABAN_URL + "series=")
     assert "frequency=5" in cagrilar[1][0]
     assert "TP.DK.USD.A.YTL-TP.DK.EUR.A.YTL" in cagrilar[0][0]
-    assert "startDate=01-01-2024&endDate=01-03-2024&type=json" in cagrilar[0][0]
+    # Günlük seriler bitişin 7 gün ötesine kadar sorgulanır (EVDS geçerlilik tarihi, -1 iş günü)
+    assert "startDate=01-01-2024&endDate=08-03-2024&type=json" in cagrilar[0][0]
 
 
 def test_anahtar_yoksa_atlandi(monkeypatch):

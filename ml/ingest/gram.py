@@ -14,10 +14,11 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 
-from ml.common.ayarlar import yukle
+from ml.common.ayarlar import gostergeler, yukle
 from ml.common.db import baglan, fiyat_yaz
 from ml.common.durum import KaynakDurumu, gunluk_ayarla
-from ml.features.calendar_align import hizala, tr_is_gunleri
+from ml.common.zaman import bugun_tsi
+from ml.features.calendar_align import erisim_tarihi, hizala, tr_is_gunleri
 
 log = logging.getLogger("gram_altin.gram")
 
@@ -52,6 +53,7 @@ def turet(
     takvim: pd.DatetimeIndex,
     bolen: float,
     max_yas: int = MAX_KUR_YASI_IS_GUNU,
+    kur_gecikme: int = 0,
 ) -> pd.DataFrame:
     """Saf türetim. Dönüş: index=tarih, sütunlar deger, kaynak, yedek (bool).
 
@@ -63,6 +65,11 @@ def turet(
         s.set_axis(pd.DatetimeIndex(s.index).as_unit("ns")) for s in (ons, usdtry, usdtry_yf)
     )
     o = hizala(ons, takvim, 0)
+    # EVDS kuru erişim tarihine taşınır (config ek_gecikme_is_gunu, EVDS için -1)
+    usdtry = usdtry.set_axis(
+        erisim_tarihi(pd.DatetimeIndex(usdtry.index), kur_gecikme).as_unit("ns")
+    )
+    usdtry = usdtry[~usdtry.index.duplicated(keep="last")]
     evds = hizala(usdtry, takvim, 0)
     yas = _gozlem_yasi(usdtry, takvim)
     yf = hizala(usdtry_yf, takvim, 0)
@@ -98,16 +105,21 @@ def _oku(conn, kod: str, bas: date, bit: date) -> pd.Series:
 def cek(conn, baslangic: date, bitis: date, durum: KaynakDurumu) -> int:
     """[baslangic, bitis] için gram fiyatı türetip gunluk_fiyat'a yazar."""
     yazilan = 0
+    # Bugünün gram kapanışı henüz kesinleşmedi (ons kapanışı yok) → en geç dün yazılır.
+    bitis = min(bitis, bugun_tsi() - timedelta(days=1))
     with durum.kaynak("gram"):
         oku_bas = baslangic - timedelta(days=OKUMA_GERI_GUN)
         ons = _oku(conn, "ONS_USD", oku_bas, bitis)
         if ons.empty:
             raise RuntimeError("ONS_USD verisi yok (önce market çekimi gerekli)")
-        usdtry = _oku(conn, "USDTRY", oku_bas, bitis)
+        # İleri tarihli EVDS kuru (geçerlilik tarihi) zaten açıklanmıştır; erişim kuralını
+        # hizalama uygular. Bu yüzden kur, satır aralığının biraz ötesine kadar okunur.
+        usdtry = _oku(conn, "USDTRY", oku_bas, bitis + timedelta(days=10))
         usdtry_yf = _oku(conn, "USDTRY_YF", oku_bas, bitis)
         takvim = tr_is_gunleri(oku_bas, bitis)
         bolen = yukle("esikler")["tutarlilik"]["gram_ons_kur_bolen"]
-        df = turet(ons, usdtry, usdtry_yf, takvim, bolen)
+        kur_gecikme = int(gostergeler()["USDTRY"].get("ek_gecikme_is_gunu") or 0)
+        df = turet(ons, usdtry, usdtry_yf, takvim, bolen, kur_gecikme=kur_gecikme)
         df = df[(df.index >= pd.Timestamp(baslangic)) & (df.index <= pd.Timestamp(bitis))]
         satirlar = [(t.date(), float(r.deger), r.kaynak) for t, r in df.iterrows()]
         yazilan = fiyat_yaz(conn, URUN, satirlar)

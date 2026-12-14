@@ -176,6 +176,9 @@ def panel_kur(gozlemler: dict[str, pd.Series], takvim: pd.DatetimeIndex) -> pd.D
 
     USDTRY_YF yalnızca yedek/tutarlılık serisidir; panelde ayrı sütun olarak kalmaz.
     """
+    # Yalnızca tutarlılık/yedek amaçlı seriler (model_ozelligi: false) panele girmez.
+    disarida = {k for k, v in gostergeler().items() if v.get("model_ozelligi") is False}
+    gozlemler = {k: v for k, v in gozlemler.items() if k not in disarida or k == "USDTRY_YF"}
     panel = hizali_panel(gozlemler, gecikmeler(), takvim)
     if "USDTRY_YF" in panel:
         yedek = panel.pop("USDTRY_YF")

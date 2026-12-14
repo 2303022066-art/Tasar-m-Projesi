@@ -23,7 +23,8 @@ log = logging.getLogger("gram_altin.evds")
 TABAN_URL = "https://evds3.tcmb.gov.tr/igmevdsms-dis/"
 AYLIK_KODLAR = frozenset({"KULCE_ALTIN_AYLIK"})  # aylık seriler: ayrı istek, frequency=5
 AYLIK_FREKANS = 5
-PARCA_YIL = 3  # istek başına en fazla 1000 gözlem → günlük seri için ≤ 3 takvim yılı
+PARCA_YIL = 2  # istek başına en fazla 1000 gözlem; EVDS günlük sıklıkta takvim günlerini sayar
+# (3 yıl = ~1095 > 1000 → ilk ~95 gün kayboluyordu) → ≤ 2 takvim yılı
 VARSAYILAN_BASLANGIC = date(2015, 1, 1)
 
 
@@ -153,7 +154,10 @@ def cek(conn, baslangic: date, bitis: date, durum: KaynakDurumu) -> int:
 
         if gunluk:
             kodlar = list(gunluk.values())
-            for bas, bit in parcalar(baslangic, bitis):
+            # EVDS kuru geçerlilik tarihiyle damgalanır ve bir iş günü önce 15.30'da açıklanır.
+            # Cuma satırı için pazartesi damgalı kur gerekir → bitişin 7 gün ötesine kadar sorgula.
+            # (Yalnızca açıklanmış değerler döner; gelecek günler boş gelir ve atlanır.)
+            for bas, bit in parcalar(baslangic, bitis + timedelta(days=7)):
                 topla(_istek(s, istek_url(kodlar, bas, bit), anahtar), kodlar)
         if aylik:
             kodlar = list(aylik.values())
