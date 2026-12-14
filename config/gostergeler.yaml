@@ -1,0 +1,140 @@
+# Gösterge kayıt defteri. `kod` değerleri sabit sözleşmedir.
+# ek_gecikme_is_gunu: yayın gecikmesi (veri, tarihinden bu kadar iş günü sonra kullanılabilir).
+# yedek: birincil kaynak başarısız olursa kullanılacak kaynak tanımı (yoksa null).
+
+gostergeler:
+  - kod: ONS_USD
+    ad: "Ons Altın (USD)"
+    kaynak: yfinance
+    kaynak_kodu: "GC=F"
+    birim: "USD/ons"
+    ek_gecikme_is_gunu: 0
+    yedek: null
+    not: "COMEX altın vadeli işlem kapanışı."
+  - kod: USDTRY
+    ad: "ABD Doları / Türk Lirası"
+    kaynak: evds
+    kaynak_kodu: "TP.DK.USD.A.YTL"
+    birim: "TL"
+    ek_gecikme_is_gunu: 0
+    yedek: {kaynak: yfinance, kaynak_kodu: "USDTRY=X"}
+    not: "Faz 1'de EVDS belgesiyle doğrulanacak"
+  - kod: EURTRY
+    ad: "Euro / Türk Lirası"
+    kaynak: evds
+    kaynak_kodu: "TP.DK.EUR.A.YTL"
+    birim: "TL"
+    ek_gecikme_is_gunu: 0
+    yedek: null
+    not: "Faz 1'de EVDS belgesiyle doğrulanacak"
+  - kod: DXY
+    ad: "ABD Doları Endeksi"
+    kaynak: yfinance
+    kaynak_kodu: "DX-Y.NYB"
+    birim: "endeks"
+    ek_gecikme_is_gunu: 0
+    yedek: null
+    not: null
+  - kod: VIX
+    ad: "CBOE Oynaklık Endeksi"
+    kaynak: yfinance
+    kaynak_kodu: "^VIX"
+    birim: "endeks"
+    ek_gecikme_is_gunu: 0
+    yedek: null
+    not: null
+  - kod: SP500
+    ad: "S&P 500 Endeksi"
+    kaynak: yfinance
+    kaynak_kodu: "^GSPC"
+    birim: "endeks"
+    ek_gecikme_is_gunu: 0
+    yedek: null
+    not: null
+  - kod: PETROL_WTI
+    ad: "WTI Ham Petrol"
+    kaynak: yfinance
+    kaynak_kodu: "CL=F"
+    birim: "USD/varil"
+    ek_gecikme_is_gunu: 0
+    yedek: null
+    not: null
+  - kod: XLF
+    ad: "Financial Select Sector SPDR Fonu"
+    kaynak: yfinance
+    kaynak_kodu: "XLF"
+    birim: "USD"
+    ek_gecikme_is_gunu: 0
+    yedek: null
+    not: "Finansal stres kataloğunda kullanılır."
+  - kod: DGS10
+    ad: "ABD 10 Yıllık Hazine Faizi"
+    kaynak: fred
+    kaynak_kodu: "DGS10"
+    birim: "yüzde"
+    ek_gecikme_is_gunu: 1
+    yedek: null
+    not: null
+  - kod: DFF
+    ad: "Efektif Federal Fon Oranı"
+    kaynak: fred
+    kaynak_kodu: "DFF"
+    birim: "yüzde"
+    ek_gecikme_is_gunu: 1
+    yedek: null
+    not: null
+  - kod: T10YIE
+    ad: "10 Yıllık Başabaş Enflasyon Beklentisi"
+    kaynak: fred
+    kaynak_kodu: "T10YIE"
+    birim: "yüzde"
+    ek_gecikme_is_gunu: 1
+    yedek: null
+    not: null
+  - kod: DGS2
+    ad: "ABD 2 Yıllık Hazine Faizi"
+    kaynak: fred
+    kaynak_kodu: "DGS2"
+    birim: "yüzde"
+    ek_gecikme_is_gunu: 1
+    yedek: null
+    not: "Makro sürpriz vekili olarak günlük değişim işareti kullanılır (esikler.yaml katalog.makro_vekil)."
+  - kod: GPRD
+    ad: "Jeopolitik Risk Endeksi (günlük)"
+    kaynak: gpr
+    kaynak_kodu: "GPRD"
+    birim: "endeks"
+    ek_gecikme_is_gunu: 1
+    yedek: null
+    not: "dosya adı ve sütunlar Faz 1'de doğrulanacak"
+  - kod: GPRD_THREAT
+    ad: "Jeopolitik Risk – Tehdit (günlük)"
+    kaynak: gpr
+    kaynak_kodu: "GPRD_THREAT"
+    birim: "endeks"
+    ek_gecikme_is_gunu: 1
+    yedek: null
+    not: "dosya adı ve sütunlar Faz 1'de doğrulanacak"
+  - kod: GPRD_ACT
+    ad: "Jeopolitik Risk – Eylem (günlük)"
+    kaynak: gpr
+    kaynak_kodu: "GPRD_ACT"
+    birim: "endeks"
+    ek_gecikme_is_gunu: 1
+    yedek: null
+    not: "dosya adı ve sütunlar Faz 1'de doğrulanacak"
+  - kod: HABER_DUYGU
+    ad: "Günlük Haber Duygu Skoru"
+    kaynak: turetilmis
+    kaynak_kodu: "finbert_gunluk_ortalama"
+    birim: "skor [-1, 1]"
+    ek_gecikme_is_gunu: 0
+    yedek: null
+    not: "published_at <= kesme zamanı olan haberlerin FinBERT duygu skorlarının (P(pos) - P(neg)) günlük ortalaması."
+
+# Şema ürün bağımsızdır; yeni ürünler yalnızca buraya eklenir. Bu dönemde yalnızca XAUTRY uygulanmıştır.
+urunler:
+  - kod: XAUTRY
+    ad: "Gram Altın (TL)"
+    formul: "(ONS_USD * USDTRY) / 31.1035"
+    aktif: true

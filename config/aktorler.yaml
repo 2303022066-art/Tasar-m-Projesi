@@ -1,0 +1,171 @@
+# Aktör kataloğu (kurumlar ve kamusal kişiler).
+# Bu liste KOD DEĞİŞTİRİLMEDEN güncellenebilir: Faz 1/3'teki tohum (seed) betiği bu dosyayı
+# `aktor` tablosuna upsert eder (sütunlar: kod UNIQUE, ad, kategori, anahtar_kelimeler TEXT[], aktif).
+# Alanlar: kod (slug), ad, kategori (kurum | kisi), kurum_kod (kişiler için kurum kodu, yoksa null),
+#          unvan (yalnızca kişiler), anahtar_kelimeler, aktif, not (opsiyonel).
+# Kişiler için kaynak_url ve dogrulama_tarihi alanları doğrulama izidir (tohum betiği yok sayabilir).
+# Yalnızca soyadı, belirsiz değilse anahtar kelime olarak kullanılmıştır (ör. "Bailey" tek başına yok).
+# Rol bilgileri 2026-12-14 tarihinde web kaynaklarıyla doğrulanmıştır.
+
+aktorler:
+  # ---------------- Kurumlar ----------------
+  - kod: fed
+    ad: "ABD Merkez Bankası (Fed)"
+    kategori: kurum
+    kurum_kod: null
+    anahtar_kelimeler: ["Federal Reserve", "the Fed", "Fed", "FOMC", "Federal Open Market Committee", "Fed'in", "Fed Başkanı", "ABD Merkez Bankası"]
+    aktif: true
+  - kod: tcmb
+    ad: "Türkiye Cumhuriyet Merkez Bankası (TCMB)"
+    kategori: kurum
+    kurum_kod: null
+    anahtar_kelimeler: ["TCMB", "Merkez Bankası", "Türkiye Cumhuriyet Merkez Bankası", "PPK", "Para Politikası Kurulu", "CBRT", "Central Bank of the Republic of Turkey", "Turkish central bank", "Turkey's central bank"]
+    aktif: true
+    not: "'Merkez Bankası' ifadesi bağlama göre başka bir merkez bankasını da kastedebilir; sınıflandırıcı ek bağlam kontrolü yapmalıdır."
+  - kod: pboc
+    ad: "Çin Halk Bankası (PBOC)"
+    kategori: kurum
+    kurum_kod: null
+    anahtar_kelimeler: ["PBOC", "People's Bank of China", "Çin Merkez Bankası", "Çin Halk Bankası"]
+    aktif: true
+  - kod: ecb
+    ad: "Avrupa Merkez Bankası (ECB)"
+    kategori: kurum
+    kurum_kod: null
+    anahtar_kelimeler: ["ECB", "European Central Bank", "Avrupa Merkez Bankası", "AMB"]
+    aktif: true
+  - kod: imf
+    ad: "Uluslararası Para Fonu (IMF)"
+    kategori: kurum
+    kurum_kod: null
+    anahtar_kelimeler: ["IMF", "International Monetary Fund", "Uluslararası Para Fonu"]
+    aktif: true
+  - kod: boe
+    ad: "İngiltere Merkez Bankası (BoE)"
+    kategori: kurum
+    kurum_kod: null
+    anahtar_kelimeler: ["Bank of England", "BoE", "İngiltere Merkez Bankası"]
+    aktif: false
+    not: "Genişletilebilirlik örneği; bu dönem kapsam dışı."
+  - kod: boj
+    ad: "Japonya Merkez Bankası (BoJ)"
+    kategori: kurum
+    kurum_kod: null
+    anahtar_kelimeler: ["Bank of Japan", "BoJ", "Japonya Merkez Bankası"]
+    aktif: false
+    not: "Genişletilebilirlik örneği; bu dönem kapsam dışı."
+
+  # ---------------- Kişiler ----------------
+  - kod: kevin_warsh
+    ad: "Kevin Warsh"
+    kategori: kisi
+    kurum_kod: fed
+    unvan: "Fed Başkanı"
+    anahtar_kelimeler: ["Kevin Warsh", "Warsh", "Fed Başkanı Warsh", "Fed Chair Warsh"]
+    aktif: true
+    not: "22 Mayıs 2026'da Jerome Powell'ın yerine yemin ederek göreve başladı."
+    kaynak_url: "https://aljazeera.com/economy/2026/5/22/kevin-warsh-sworn-in-as-new-us-fed-chair"
+    dogrulama_tarihi: 2026-12-14
+  - kod: fatih_karahan
+    ad: "Fatih Karahan"
+    kategori: kisi
+    kurum_kod: tcmb
+    unvan: "TCMB Başkanı"
+    anahtar_kelimeler: ["Fatih Karahan", "Karahan", "Merkez Bankası Başkanı Karahan", "TCMB Başkanı Karahan"]
+    aktif: true
+    kaynak_url: "https://www.foreks.com/haber/detay/6af57b0d635b284a64306d97/PICNEWS/tr/karahan-yuzde-21-enflasyon-tahmini-makul-12-11-26/"
+    dogrulama_tarihi: 2026-12-14
+  - kod: pan_gongsheng
+    ad: "Pan Gongsheng"
+    kategori: kisi
+    kurum_kod: pboc
+    unvan: "Çin Halk Bankası Başkanı"
+    anahtar_kelimeler: ["Pan Gongsheng", "PBOC Governor Pan", "PBOC chief Pan", "潘功胜"]
+    aktif: true
+    kaynak_url: "https://news.cgtn.com/news/2026-10-20/Chinese-central-bank-to-employ-3-part-AI-strategy-says-governor-1Rp01zM009O/p.html"
+    dogrulama_tarihi: 2026-12-14
+  - kod: christine_lagarde
+    ad: "Christine Lagarde"
+    kategori: kisi
+    kurum_kod: ecb
+    unvan: "Avrupa Merkez Bankası Başkanı"
+    anahtar_kelimeler: ["Christine Lagarde", "Lagarde", "ECB President Lagarde", "AMB Başkanı Lagarde"]
+    aktif: true
+    not: "7 Şubat 2027'de erken ayrılacağını duyurdu (29 Ekim 2026); halefi atanınca bu kayıt güncellenmelidir."
+    kaynak_url: "https://www.clickorlando.com/business/2026/10/29/european-central-bank-president-christine-lagarde-will-resign-feb-7-ahead-of-term/"
+    dogrulama_tarihi: 2026-12-14
+  - kod: kristalina_georgieva
+    ad: "Kristalina Georgieva"
+    kategori: kisi
+    kurum_kod: imf
+    unvan: "IMF Başkanı (Yönetim Kurulu Başkanı ve İcra Direktörü)"
+    anahtar_kelimeler: ["Kristalina Georgieva", "Georgieva", "IMF Managing Director", "IMF Başkanı Georgieva"]
+    aktif: true
+    kaynak_url: "https://www.imf.org/en/news/articles/2026/10/16/101626-managing-director-annual-meetings-plenary"
+    dogrulama_tarihi: 2026-12-14
+  - kod: scott_bessent
+    ad: "Scott Bessent"
+    kategori: kisi
+    kurum_kod: null
+    unvan: "ABD Hazine Bakanı"
+    anahtar_kelimeler: ["Scott Bessent", "Bessent", "Treasury Secretary Bessent", "Hazine Bakanı Bessent"]
+    aktif: true
+    kaynak_url: "https://home.treasury.gov/about/general-information/officials"
+    dogrulama_tarihi: 2026-12-14
+  - kod: donald_trump
+    ad: "Donald Trump"
+    kategori: kisi
+    kurum_kod: null
+    unvan: "ABD Başkanı"
+    anahtar_kelimeler: ["Donald Trump", "President Trump", "Trump", "ABD Başkanı Trump", "Başkan Trump"]
+    aktif: true
+    kaynak_url: "https://www.whitehouse.gov/videos/president-trump-delivers-remarks-dec-10-2026/"
+    dogrulama_tarihi: 2026-12-14
+  - kod: jamie_dimon
+    ad: "Jamie Dimon"
+    kategori: kisi
+    kurum_kod: null
+    unvan: "JPMorgan Chase Yönetim Kurulu Başkanı ve CEO'su"
+    anahtar_kelimeler: ["Jamie Dimon", "Dimon", "JPMorgan CEO", "JPMorgan Chase CEO"]
+    aktif: true
+    kaynak_url: "https://www.nst.com.my/amp/business/corporate/2026/06/1473089/jpmorgan-sets-new-succession-plan-dimon-plans-stay"
+    dogrulama_tarihi: 2026-12-14
+  - kod: david_solomon
+    ad: "David Solomon"
+    kategori: kisi
+    kurum_kod: null
+    unvan: "Goldman Sachs Yönetim Kurulu Başkanı ve CEO'su"
+    anahtar_kelimeler: ["David Solomon", "Goldman Sachs CEO", "Goldman CEO Solomon"]
+    aktif: true
+    not: "Doğrulama kaynakları 2026 baharına kadar uzanıyor; sonrasında görev değişikliği duyurusu bulunamadı."
+    kaynak_url: "https://www.goldmansachs.com/insights/goldman-sachs-exchanges/goldman-sachs-chairman-and-ceo-david-solomon-on-ai-m-and-a-and-markets"
+    dogrulama_tarihi: 2026-12-14
+  - kod: larry_fink
+    ad: "Larry Fink"
+    kategori: kisi
+    kurum_kod: null
+    unvan: "BlackRock Yönetim Kurulu Başkanı ve CEO'su"
+    anahtar_kelimeler: ["Larry Fink", "BlackRock CEO", "BlackRock'ın CEO'su"]
+    aktif: true
+    kaynak_url: "https://www.blackrock.com/sg/en/larry-fink-ceo-letter"
+    dogrulama_tarihi: 2026-12-14
+  - kod: ray_dalio
+    ad: "Ray Dalio"
+    kategori: kisi
+    kurum_kod: null
+    unvan: "Bridgewater Associates kurucusu"
+    anahtar_kelimeler: ["Ray Dalio", "Dalio", "Bridgewater founder"]
+    aktif: true
+    not: "Altın ve makro risk üzerine sık ve piyasa gündemine giren açıklamaları nedeniyle eklendi."
+    kaynak_url: "https://www.kitco.com/news/article/2026-11-25/theres-still-no-substitute-10-15-gold-allocation-investor-portfolios-ray"
+    dogrulama_tarihi: 2026-12-14
+  - kod: greg_abel
+    ad: "Greg Abel"
+    kategori: kisi
+    kurum_kod: null
+    unvan: "Berkshire Hathaway CEO'su"
+    anahtar_kelimeler: ["Greg Abel", "Berkshire CEO", "Berkshire Hathaway CEO"]
+    aktif: true
+    not: "1 Ocak 2026'da Warren Buffett'tan CEO görevini devraldı; 'Buffett' tek başına bilerek eklenmedi (artık başkan)."
+    kaynak_url: "https://www.irishtimes.com/business/2026/01/01/warren-buffett-hands-over-berkshire-hathaways-reins-to-greg-abel/"
+    dogrulama_tarihi: 2026-12-14

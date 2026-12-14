@@ -1,0 +1,66 @@
+# Eşik ve parametre değerleri. Kod içinde sabit değer bulunmamalı; her şey buradan okunur.
+
+# Veri kesme zamanı: bu andan sonra yayımlanan hiçbir veri özellik/etiket üretiminde kullanılmaz.
+kesme:
+  saat: "06:00"
+  saat_dilimi: "Europe/Istanbul"
+yayin_son_saat: "09:00"   # Günlük tahminin yayımlanması gereken son saat
+
+# Mobil bildirim kuralları
+bildirim:
+  model_olasilik_ust: 0.60   # Model yükseliş olasılığı bu değerin üstündeyse bildirim adayı
+  model_olasilik_alt: 0.40   # Bu değerin altındaysa düşüş yönlü bildirim adayı
+  yon_orani_ust: 0.70        # Geçmiş benzer olaylarda yükseliş oranı üst eşiği
+  yon_orani_alt: 0.30        # Geçmiş benzer olaylarda yükseliş oranı alt eşiği
+  min_ornek: 8               # Bildirim için gerekli en az benzer olay sayısı
+  kuru_calistirma: true      # true iken bildirimler gönderilmez, yalnızca kaydedilir
+
+# Olay etki motoru (benzer geçmiş olaylardan dağılım çıkarımı)
+olay_motoru:
+  min_ornek: 8               # Bir tür için en az örnek; altında ise üst türe geçilir
+  ufuklar: [1, 5]            # Getiri ufukları (iş günü)
+  kantiller: [0.10, 0.50, 0.90]
+  en_yakin_ornek: 3          # Arayüzde gösterilecek en benzer geçmiş olay sayısı
+  aktor_oncelikli: true      # Aynı aktörün geçmiş olayları öncelikli kullanılır
+
+# Üst tür birleştirme: örnek sayısı azsa aynı üst türün olayları birleştirilir
+ust_tur_birlestirme:
+  parasal_gevseme: true
+  parasal_sikilasma: true
+  para_politikasi_sabit: true
+  altin_talebi: true
+  risk_istahi_azalma: true
+  abd_makro: false   # abd_makro zıt yönleri (beklenti altı/üstü) birleştirir → varsayılan kapalı; Faz 3'te işaret tutarlılığı kontrol edilir
+
+# Haber önem filtresi (duygu_skoru = P(pos) - P(neg), ProsusAI/finbert)
+onem_filtresi:
+  duygu_mutlak_esik: 0.40
+  aktor_gerekli: true
+  tur_gerekli: true
+
+# Geçmiş olay kataloğu üretim kuralları
+katalog:
+  gpr_pencere_is_gunu: 250   # GPR yuvarlanan yüzdelik penceresi
+  gpr_yuzdelik: 95           # GPR eşik yüzdeliği
+  finansal_stres:
+    vix_log_degisim_esik: 0.20
+    xlf_log_getiri_esik: -0.035
+    kural: "veya"            # Koşullardan biri yeterli
+  makro_vekil:
+    yontem: "DGS2_gunluk_degisim_isareti"
+    not: "Konsensüs verisi yok; Faz 3'te onay gerekir"
+
+# Günlük yön tahmini ayarları
+tahmin:
+  bayatlik_is_gunu: 1                  # Veri en fazla bu kadar iş günü eski olabilir
+  aralik_kapsama_hedef: [0.70, 0.90]   # Tahmin aralığı hedef kapsama oranları
+  anlamlilik_p: 0.05                   # İstatistiksel anlamlılık düzeyi
+
+# API
+api:
+  istek_siniri_dakika: 60              # İstemci başına dakikadaki istek sınırı
+
+# Gram/ons/kur tutarlılık denetimi
+tutarlilik:
+  gram_ons_kur_bolen: 31.1035          # 1 troy ons = 31,1035 gram
+  max_mutlak_sapma_orani: 0.03         # Hesaplanan ile gözlenen gram fiyatı arasında izin verilen sapma

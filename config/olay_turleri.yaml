@@ -1,0 +1,805 @@
+# Olay türü kataloğu (14 tür). Kural tabanlı yön sınıflandırıcısı bu dosyayı okur.
+# - kod / ad / ust_tur sabit sözleşmedir; değiştirilmemelidir.
+# - anahtar_kelimeler: küçük harfe çevrilmiş metinde ifade (alt dize) olarak aranır.
+#   Çıplak "rate", "faiz" gibi belirsiz tek kelimeler bilerek KULLANILMAZ; indirim ile
+#   artırımın karışmaması için yön içeren ifadeler yazılmıştır.
+# - haric_kelimeler: Bunlardan biri varsa tür tetiklenmez (beklenti, spekülasyon,
+#   "olabilir/yapabilir" gibi gerçekleşmemiş karar anlatımları).
+# - ilgili_aktorler: aktorler.yaml içindeki `kod` değerleri; boş liste = herhangi bir aktör.
+# - Jeopolitik tehdit/eylem ayrımı Caldara–Iacoviello GPR yaklaşımını izler:
+#   tehdit = uyarı, askeri yığınak, savaş/nükleer tehdidi; eylem = saldırı, savaşın başlaması,
+#   hava saldırısı, terör eylemi, tırmanma.
+
+olay_turleri:
+  - kod: fed_faiz_indirimi
+    ad: "Fed – Faiz İndirimi"
+    ust_tur: parasal_gevseme
+    eylem_yonu: gevseme
+    ilgili_aktorler: [fed]
+    anahtar_kelimeler:
+      tr:
+        - "faiz indirimi yaptı"
+        - "faizi indirdi"
+        - "faiz oranını düşürdü"
+        - "politika faizini düşürdü"
+        - "faiz indirimine gitti"
+        - "faizi düşürdü"
+      en:
+        - "cuts rates"
+        - "cut rates by"
+        - "cuts interest rates"
+        - "cut interest rates by"
+        - "lowers interest rates"
+        - "lowers interest rate"
+        - "lowers rates"
+        - "lowered the target range"
+        - "lowers federal funds rate"
+        - "announces rate cut"
+        - "delivers rate cut"
+        - "reduces rates by"
+        - "rate cut of 25"
+        - "rate cut of 50"
+    haric_kelimeler:
+      tr:
+        - "faiz indirimi beklentisi"
+        - "faiz indirimi bekleniyor"
+        - "faiz indirimi yapabilir"
+        - "faiz indirebilir"
+        - "faiz indirimi olasılığı"
+        - "faiz indirimi sinyali"
+        - "faiz indirimi yapmayacak"
+      en:
+        - "rate cut expectations"
+        - "rate cut bets"
+        - "rate cut odds"
+        - "rate cut hopes"
+        - "rate cut speculation"
+        - "may cut"
+        - "could cut"
+        - "might cut"
+        - "would cut"
+        - "expected to cut"
+        - "expects to cut"
+        - "likely to cut"
+        - "poised to cut"
+        - "considering a cut"
+        - "calls for rate cut"
+        - "no rate cut"
+        - "won't cut"
+        - "will not cut"
+        - "rules out cut"
+    aciklama: "Fed'in politika faizini düşürdüğünü duyuran gerçekleşmiş karar haberleri."
+
+  - kod: fed_faiz_artirimi
+    ad: "Fed – Faiz Artırımı"
+    ust_tur: parasal_sikilasma
+    eylem_yonu: sikilasma
+    ilgili_aktorler: [fed]
+    anahtar_kelimeler:
+      tr:
+        - "faiz artırımı yaptı"
+        - "faizi artırdı"
+        - "faizi yükseltti"
+        - "faiz oranını yükseltti"
+        - "politika faizini artırdı"
+        - "faiz artırımına gitti"
+      en:
+        - "raises rates"
+        - "raises interest rates"
+        - "raised interest rates"
+        - "raises interest rate"
+        - "hikes rates"
+        - "hikes interest rates"
+        - "raised the target range"
+        - "raises federal funds rate"
+        - "announces rate hike"
+        - "delivers rate hike"
+        - "rate hike of 25"
+        - "rate hike of 50"
+    haric_kelimeler:
+      tr:
+        - "faiz artırımı beklentisi"
+        - "faiz artırımı bekleniyor"
+        - "faiz artırabilir"
+        - "faiz artırımı olasılığı"
+        - "faiz artırımı sinyali"
+        - "faiz artırmayacak"
+      en:
+        - "rate hike expectations"
+        - "rate hike bets"
+        - "rate hike odds"
+        - "rate hike fears"
+        - "rate hike speculation"
+        - "may raise"
+        - "could raise"
+        - "might raise"
+        - "would raise"
+        - "may hike"
+        - "could hike"
+        - "expected to raise"
+        - "expected to hike"
+        - "likely to raise"
+        - "likely to hike"
+        - "poised to hike"
+        - "no rate hike"
+        - "won't raise"
+        - "will not raise"
+        - "rules out hike"
+    aciklama: "Fed'in politika faizini yükselttiğini duyuran gerçekleşmiş karar haberleri."
+
+  - kod: fed_faiz_sabit
+    ad: "Fed – Faiz Sabit"
+    ust_tur: para_politikasi_sabit
+    eylem_yonu: sabit
+    ilgili_aktorler: [fed]
+    anahtar_kelimeler:
+      tr:
+        - "faizi sabit bıraktı"
+        - "faiz oranını sabit tuttu"
+        - "politika faizini sabit tuttu"
+        - "faizi değiştirmedi"
+        - "faiz kararını sabit"
+      en:
+        - "holds rates"
+        - "holds interest rates"
+        - "holds rates steady"
+        - "keeps rates unchanged"
+        - "keeps interest rates unchanged"
+        - "leaves rates unchanged"
+        - "leaves interest rates unchanged"
+        - "leaves rates steady"
+        - "left rates unchanged"
+        - "maintains the target range"
+        - "kept the target range"
+        - "holds federal funds rate"
+        - "pauses rate"
+    haric_kelimeler:
+      tr:
+        - "sabit bırakması bekleniyor"
+        - "sabit bırakabilir"
+        - "sabit tutması bekleniyor"
+        - "sabit bırakma beklentisi"
+      en:
+        - "expected to hold"
+        - "expects to hold"
+        - "likely to hold"
+        - "may hold"
+        - "could hold"
+        - "might hold"
+        - "hold expectations"
+        - "hold bets"
+        - "will hold"
+        - "is set to hold"
+    aciklama: "Fed'in politika faizini değiştirmeden sabit bıraktığı gerçekleşmiş karar haberleri."
+
+  - kod: tcmb_faiz_indirimi
+    ad: "TCMB – Faiz İndirimi"
+    ust_tur: parasal_gevseme
+    eylem_yonu: gevseme
+    ilgili_aktorler: [tcmb]
+    anahtar_kelimeler:
+      tr:
+        - "politika faizini düşürdü"
+        - "politika faizini indirdi"
+        - "faiz indirimi yaptı"
+        - "faizi indirdi"
+        - "faiz oranını düşürdü"
+        - "faiz indirimine gitti"
+        - "faizi düşürdü"
+      en:
+        - "turkish central bank cuts"
+        - "turkey cuts rates"
+        - "turkey cuts interest rates"
+        - "turkey's central bank cuts"
+        - "turkey lowers rates"
+        - "turkey central bank lowers"
+        - "cbrt cuts"
+        - "cbrt lowers"
+        - "turkey cuts key rate"
+        - "turkey cuts policy rate"
+    haric_kelimeler:
+      tr:
+        - "faiz indirimi beklentisi"
+        - "faiz indirimi bekleniyor"
+        - "faiz indirimi yapabilir"
+        - "faiz indirebilir"
+        - "faiz indirimi olasılığı"
+        - "faiz indirimi sinyali"
+        - "indirim beklentisi"
+        - "indirim yapmayacak"
+        - "faiz indirmeyecek"
+      en:
+        - "rate cut expectations"
+        - "rate cut bets"
+        - "rate cut odds"
+        - "rate cut speculation"
+        - "may cut"
+        - "could cut"
+        - "might cut"
+        - "expected to cut"
+        - "likely to cut"
+        - "poised to cut"
+        - "no rate cut"
+        - "won't cut"
+        - "will not cut"
+    aciklama: "TCMB'nin politika faizini düşürdüğünü duyuran gerçekleşmiş karar haberleri."
+
+  - kod: tcmb_faiz_artirimi
+    ad: "TCMB – Faiz Artırımı"
+    ust_tur: parasal_sikilasma
+    eylem_yonu: sikilasma
+    ilgili_aktorler: [tcmb]
+    anahtar_kelimeler:
+      tr:
+        - "politika faizini artırdı"
+        - "politika faizini yükseltti"
+        - "faiz artırımı yaptı"
+        - "faizi artırdı"
+        - "faizi yükseltti"
+        - "faiz oranını yükseltti"
+        - "faiz artırımına gitti"
+        - "sürpriz faiz artırımı"
+      en:
+        - "turkish central bank raises"
+        - "turkey raises rates"
+        - "turkey raises interest rates"
+        - "turkey's central bank raises"
+        - "turkey hikes rates"
+        - "turkey hikes interest rates"
+        - "cbrt raises"
+        - "cbrt hikes"
+        - "turkey raises key rate"
+        - "turkey raises policy rate"
+    haric_kelimeler:
+      tr:
+        - "faiz artırımı beklentisi"
+        - "faiz artırımı bekleniyor"
+        - "faiz artırabilir"
+        - "faiz artırımı olasılığı"
+        - "faiz artırımı sinyali"
+        - "faiz artırmayacak"
+        - "artırım beklentisi"
+      en:
+        - "rate hike expectations"
+        - "rate hike bets"
+        - "rate hike speculation"
+        - "may raise"
+        - "could raise"
+        - "might raise"
+        - "may hike"
+        - "could hike"
+        - "expected to raise"
+        - "expected to hike"
+        - "likely to raise"
+        - "no rate hike"
+        - "won't raise"
+        - "will not raise"
+    aciklama: "TCMB'nin politika faizini yükselttiğini duyuran gerçekleşmiş karar haberleri."
+
+  - kod: tcmb_faiz_sabit
+    ad: "TCMB – Faiz Sabit"
+    ust_tur: para_politikasi_sabit
+    eylem_yonu: sabit
+    ilgili_aktorler: [tcmb]
+    anahtar_kelimeler:
+      tr:
+        - "politika faizini sabit tuttu"
+        - "politika faizini sabit bıraktı"
+        - "faizi sabit bıraktı"
+        - "faizi sabit tuttu"
+        - "faiz oranını sabit tuttu"
+        - "faizi değiştirmedi"
+      en:
+        - "turkish central bank holds"
+        - "turkey holds rates"
+        - "turkey holds interest rates"
+        - "turkey's central bank holds"
+        - "turkey keeps rates unchanged"
+        - "turkey leaves rates unchanged"
+        - "turkey leaves rates steady"
+        - "cbrt holds"
+        - "cbrt keeps"
+        - "turkey keeps policy rate"
+    haric_kelimeler:
+      tr:
+        - "sabit bırakması bekleniyor"
+        - "sabit bırakabilir"
+        - "sabit tutması bekleniyor"
+        - "sabit bırakma beklentisi"
+        - "indirim yaptı"
+        - "artırım yaptı"
+        - "indirdi"
+        - "artırdı"
+        - "yükseltti"
+        - "düşürdü"
+      en:
+        - "expected to hold"
+        - "expects to hold"
+        - "likely to hold"
+        - "may hold"
+        - "could hold"
+        - "might hold"
+        - "hold expectations"
+        - "will hold"
+        - "is set to hold"
+    aciklama: "TCMB'nin politika faizini değiştirmeden sabit bıraktığı gerçekleşmiş karar haberleri."
+
+  - kod: mb_altin_alimi
+    ad: "Merkez Bankası Altın Alımı"
+    ust_tur: altin_talebi
+    eylem_yonu: altin_alimi
+    ilgili_aktorler: [pboc, tcmb]
+    anahtar_kelimeler:
+      tr:
+        - "altın rezervini artırdı"
+        - "altın rezervlerini artırdı"
+        - "altın alımı yaptı"
+        - "altın alımını sürdürdü"
+        - "altın alımına devam etti"
+        - "altın rezervi arttı"
+        - "altın rezervleri arttı"
+        - "altın aldı"
+        - "ton altın aldı"
+      en:
+        - "central bank gold purchases"
+        - "central bank buys gold"
+        - "central bank bought gold"
+        - "central banks bought gold"
+        - "adds gold to reserves"
+        - "added gold to reserves"
+        - "increases gold reserves"
+        - "increased gold reserves"
+        - "extends gold buying"
+        - "extends gold-buying streak"
+        - "gold buying streak"
+        - "boosts gold holdings"
+        - "raises gold holdings"
+        - "tonnes of gold to reserves"
+        - "pboc gold purchase"
+    haric_kelimeler:
+      tr:
+        - "altın sattı"
+        - "altın satışı"
+        - "altın rezervini azalttı"
+        - "altın rezervleri azaldı"
+        - "altın alımı yapabilir"
+        - "altın alması bekleniyor"
+        - "altın alımı beklentisi"
+      en:
+        - "central bank sells gold"
+        - "central bank sold gold"
+        - "gold sales"
+        - "sells gold"
+        - "sold gold"
+        - "reduces gold reserves"
+        - "cut gold reserves"
+        - "pauses gold buying"
+        - "halts gold purchases"
+        - "may buy gold"
+        - "could buy gold"
+        - "expected to buy gold"
+        - "gold buying expectations"
+    aciklama: "Bir merkez bankasının altın rezervini artırdığını bildiren gerçekleşmiş alım haberleri."
+
+  - kod: jeopolitik_tehdit
+    ad: "Jeopolitik Tehdit"
+    ust_tur: risk_istahi_azalma
+    eylem_yonu: tehdit
+    ilgili_aktorler: []
+    anahtar_kelimeler:
+      tr:
+        - "savaş tehdidi"
+        - "savaşla tehdit etti"
+        - "nükleer tehdit"
+        - "nükleer silah tehdidi"
+        - "askeri yığınak"
+        - "sınıra asker yığdı"
+        - "saldırı uyarısı"
+        - "saldırı tehdidi"
+        - "gerilim tırmanıyor"
+        - "askeri müdahale tehdidi"
+        - "savaş uyarısı"
+        - "karşılık vermekle tehdit"
+      en:
+        - "threatens war"
+        - "threatens to attack"
+        - "threatens military action"
+        - "threat of war"
+        - "war threat"
+        - "nuclear threat"
+        - "threatens nuclear"
+        - "military buildup"
+        - "troop buildup"
+        - "massing troops"
+        - "amasses troops"
+        - "warns of attack"
+        - "warns of war"
+        - "warns of military"
+        - "threat of invasion"
+        - "threatens invasion"
+        - "threatens retaliation"
+        - "war fears"
+        - "brink of war"
+        - "on the verge of war"
+        - "saber-rattling"
+        - "sabre-rattling"
+    haric_kelimeler:
+      tr:
+        - "tehdit sona erdi"
+        - "ateşkes"
+        - "barış anlaşması"
+        - "gerilim azaldı"
+        - "tehdit geri çekildi"
+      en:
+        - "threat eases"
+        - "threat recedes"
+        - "ceasefire"
+        - "cease-fire"
+        - "peace deal"
+        - "peace agreement"
+        - "tensions ease"
+        - "de-escalation"
+        - "withdraws troops"
+        - "airstrike"
+        - "air strike"
+        - "launched an attack"
+        - "launches attack"
+        - "invaded"
+        - "war breaks out"
+    aciklama: "Savaş, saldırı veya nükleer tehdit ve askeri yığınak gibi henüz eyleme dönüşmemiş jeopolitik tehdit haberleri (GPR tehdit)."
+
+  - kod: jeopolitik_eylem
+    ad: "Jeopolitik Eylem"
+    ust_tur: risk_istahi_azalma
+    eylem_yonu: eylem
+    ilgili_aktorler: []
+    anahtar_kelimeler:
+      tr:
+        - "hava saldırısı düzenledi"
+        - "hava saldırısı"
+        - "füze saldırısı"
+        - "saldırı düzenledi"
+        - "saldırıya uğradı"
+        - "savaş başladı"
+        - "savaş patlak verdi"
+        - "işgal etti"
+        - "işgal başladı"
+        - "terör saldırısı"
+        - "bombalı saldırı"
+        - "çatışmalar tırmandı"
+        - "çatışma şiddetlendi"
+        - "karşı saldırı başlattı"
+        - "askeri operasyon başlattı"
+      en:
+        - "launches airstrikes"
+        - "launched airstrikes"
+        - "airstrikes on"
+        - "air strikes on"
+        - "missile strike"
+        - "missile attack"
+        - "launches attack"
+        - "launched an attack"
+        - "attacks on"
+        - "war breaks out"
+        - "war broke out"
+        - "outbreak of war"
+        - "invades"
+        - "invaded"
+        - "invasion begins"
+        - "terrorist attack"
+        - "terror attack"
+        - "bombing attack"
+        - "drone attack"
+        - "escalates conflict"
+        - "escalation of fighting"
+        - "launches military operation"
+        - "strikes on"
+    haric_kelimeler:
+      tr:
+        - "tehdit etti"
+        - "tehdidi"
+        - "ateşkes"
+        - "barış anlaşması"
+        - "saldırı uyarısı"
+        - "saldırı yapabilir"
+        - "tatbikat"
+      en:
+        - "threatens"
+        - "threat of"
+        - "warns of"
+        - "could attack"
+        - "may attack"
+        - "might attack"
+        - "ceasefire"
+        - "cease-fire"
+        - "peace deal"
+        - "military exercise"
+        - "military drill"
+        - "drills"
+        - "video game"
+        - "cyber attack"
+        - "heart attack"
+    aciklama: "Saldırı, savaşın başlaması, hava saldırısı, terör eylemi veya tırmanma gibi gerçekleşmiş jeopolitik eylem haberleri (GPR eylem)."
+
+  - kod: abd_makro_beklenti_alti
+    ad: "ABD Makro Verisi Beklenti Altı"
+    ust_tur: abd_makro
+    eylem_yonu: negatif_surpriz
+    ilgili_aktorler: []
+    anahtar_kelimeler:
+      tr:
+        - "beklentilerin altında"
+        - "beklentinin altında kaldı"
+        - "beklentilerin altında kaldı"
+        - "beklentiyi karşılamadı"
+        - "beklentileri karşılayamadı"
+        - "tahminlerin altında"
+        - "beklentilerden zayıf"
+      en:
+        - "below expectations"
+        - "missed expectations"
+        - "misses expectations"
+        - "came in below forecast"
+        - "came in below estimates"
+        - "below consensus"
+        - "weaker than expected"
+        - "worse than expected"
+        - "fell short of expectations"
+        - "falls short of estimates"
+        - "missed forecasts"
+        - "missed estimates"
+        - "undershoots forecast"
+    haric_kelimeler:
+      tr:
+        - "beklentilerin üzerinde"
+        - "beklentiyi aştı"
+        - "beklentilerin üstünde"
+        - "güçlü geldi"
+        - "kâr beklentisi"
+        - "kazanç beklentisi"
+        - "şirket kazançları"
+      en:
+        - "above expectations"
+        - "beat expectations"
+        - "stronger than expected"
+        - "better than expected"
+        - "earnings"
+        - "revenue"
+        - "profit forecast"
+        - "guidance"
+        - "eps"
+        - "quarterly results"
+    aciklama: "ABD enflasyon, istihdam, büyüme gibi makro verilerinin beklentinin altında gelmesi."
+
+  - kod: abd_makro_beklenti_ustu
+    ad: "ABD Makro Verisi Beklenti Üstü"
+    ust_tur: abd_makro
+    eylem_yonu: pozitif_surpriz
+    ilgili_aktorler: []
+    anahtar_kelimeler:
+      tr:
+        - "beklentilerin üzerinde"
+        - "beklentilerin üstünde"
+        - "beklentiyi aştı"
+        - "beklentileri aştı"
+        - "tahminlerin üzerinde"
+        - "beklentilerden güçlü"
+      en:
+        - "above expectations"
+        - "beat expectations"
+        - "beats expectations"
+        - "came in above forecast"
+        - "came in above estimates"
+        - "above consensus"
+        - "stronger than expected"
+        - "better than expected"
+        - "hotter than expected"
+        - "topped forecasts"
+        - "tops estimates"
+        - "exceeded expectations"
+        - "surpassed forecasts"
+    haric_kelimeler:
+      tr:
+        - "beklentilerin altında"
+        - "beklentinin altında"
+        - "beklentiyi karşılamadı"
+        - "kâr beklentisi"
+        - "kazanç beklentisi"
+        - "şirket kazançları"
+      en:
+        - "below expectations"
+        - "missed expectations"
+        - "weaker than expected"
+        - "worse than expected"
+        - "earnings"
+        - "revenue"
+        - "profit forecast"
+        - "guidance"
+        - "eps"
+        - "quarterly results"
+    aciklama: "ABD enflasyon, istihdam, büyüme gibi makro verilerinin beklentinin üzerinde gelmesi."
+
+  - kod: ticaret_tarife_gerilimi
+    ad: "Ticaret ve Tarife Gerilimi"
+    ust_tur: risk_istahi_azalma
+    eylem_yonu: gerilim
+    ilgili_aktorler: [donald_trump, scott_bessent]
+    anahtar_kelimeler:
+      tr:
+        - "gümrük tarifesi uyguladı"
+        - "gümrük vergisi getirdi"
+        - "gümrük vergilerini artırdı"
+        - "tarifeleri artırdı"
+        - "tarife tehdidi"
+        - "ek gümrük vergisi"
+        - "ticaret savaşı"
+        - "ticaret savaşı kızışıyor"
+        - "misilleme tarifeleri"
+        - "ihracat kısıtlaması getirdi"
+        - "ticaret gerilimi"
+      en:
+        - "imposes tariffs"
+        - "imposed tariffs"
+        - "announces tariffs"
+        - "new tariffs on"
+        - "raises tariffs"
+        - "hikes tariffs"
+        - "threatens tariffs"
+        - "tariff threat"
+        - "trade war"
+        - "retaliatory tariffs"
+        - "retaliates with tariffs"
+        - "export controls on"
+        - "export ban on"
+        - "trade tensions"
+        - "trade tensions escalate"
+        - "tariffs take effect"
+    haric_kelimeler:
+      tr:
+        - "tarifeleri kaldırdı"
+        - "tarifeleri düşürdü"
+        - "ticaret anlaşması imzalandı"
+        - "ticaret anlaşması sağlandı"
+        - "gerilim azaldı"
+        - "tarife muafiyeti"
+      en:
+        - "removes tariffs"
+        - "lifts tariffs"
+        - "cuts tariffs"
+        - "tariff relief"
+        - "tariff exemption"
+        - "trade deal reached"
+        - "trade deal signed"
+        - "trade truce"
+        - "tariff pause"
+        - "trade tensions ease"
+        - "tariffs struck down"
+    aciklama: "Yeni gümrük tarifeleri, tarife tehditleri veya ticaret savaşının tırmanmasına ilişkin haberler."
+
+  - kod: finansal_stres
+    ad: "Finansal Stres"
+    ust_tur: risk_istahi_azalma
+    eylem_yonu: stres
+    ilgili_aktorler: []
+    anahtar_kelimeler:
+      tr:
+        - "banka iflas etti"
+        - "banka çöktü"
+        - "bankacılık krizi"
+        - "bankacılık sektöründe stres"
+        - "finansal kriz"
+        - "likidite krizi"
+        - "kredi piyasasında stres"
+        - "piyasalarda panik"
+        - "sert düşüş yaşandı"
+        - "borsalarda çöküş"
+        - "acil likidite"
+        - "temerrüde düştü"
+      en:
+        - "bank collapse"
+        - "bank collapses"
+        - "bank failure"
+        - "bank run"
+        - "banking crisis"
+        - "banking turmoil"
+        - "financial crisis"
+        - "financial stress"
+        - "liquidity crisis"
+        - "credit crunch"
+        - "market rout"
+        - "market turmoil"
+        - "stock market crash"
+        - "markets plunge"
+        - "emergency liquidity"
+        - "defaults on debt"
+        - "sovereign default"
+        - "vix spikes"
+        - "flight to safety"
+    haric_kelimeler:
+      tr:
+        - "stres testi"
+        - "stres testini geçti"
+        - "kriz sona erdi"
+        - "piyasalar toparlandı"
+      en:
+        - "stress test"
+        - "passes stress test"
+        - "stress tests"
+        - "crisis averted"
+        - "market recovers"
+        - "rebounds after"
+        - "crisis-era"
+        - "since the financial crisis"
+        - "2008 financial crisis anniversary"
+    aciklama: "Banka çöküşü, likidite krizi, sert piyasa satışı gibi finansal stres işaretleri."
+
+  - kod: etkili_kisi_risk_uyarisi
+    ad: "Etkili Kişi Risk Uyarısı"
+    ust_tur: risk_istahi_azalma
+    eylem_yonu: uyari
+    ilgili_aktorler: [jamie_dimon, david_solomon, larry_fink, ray_dalio, greg_abel]
+    anahtar_kelimeler:
+      tr:
+        - "piyasalar için uyardı"
+        - "krizin kapıda olduğunu söyledi"
+        - "çöküş uyarısı yaptı"
+        - "resesyon uyarısı yaptı"
+        - "risk uyarısında bulundu"
+        - "balon uyarısı"
+        - "sert düzeltme uyarısı"
+        - "ekonomik kriz uyarısı"
+        - "borsa düzeltme uyarısı"
+      en:
+        - "warns of recession"
+        - "warns of crash"
+        - "warns of market crash"
+        - "warns of a crisis"
+        - "warns of financial crisis"
+        - "warns of bubble"
+        - "warns of correction"
+        - "warns of downturn"
+        - "warns of market correction"
+        - "warns investors"
+        - "sounds alarm on"
+        - "sounds the alarm"
+        - "cautions on markets"
+        - "flags risk of recession"
+        - "warns stocks"
+        - "warns markets"
+    haric_kelimeler:
+      tr:
+        - "uyarıyı reddetti"
+        - "kriz beklemiyor"
+        - "resesyon beklemiyor"
+        - "olumlu görünüm"
+      en:
+        - "dismisses warning"
+        - "downplays risk"
+        - "sees no recession"
+        - "not expecting a recession"
+        - "no sign of recession"
+        - "optimistic outlook"
+        - "sees soft landing"
+        - "health warning"
+        - "weather warning"
+    aciklama: "Piyasayı etkileyen kamusal bir isim (kurum yöneticisi/yatırımcı) tarafından yapılan açık risk uyarısı."
+
+ust_turler:
+  parasal_gevseme:
+    ad: "Parasal Gevşeme"
+    aciklama: "Merkez bankalarının politika faizini düşürmesi; para politikasının gevşemesi."
+  parasal_sikilasma:
+    ad: "Parasal Sıkılaşma"
+    aciklama: "Merkez bankalarının politika faizini artırması; para politikasının sıkılaşması."
+  para_politikasi_sabit:
+    ad: "Para Politikası Sabit"
+    aciklama: "Merkez bankalarının politika faizini değiştirmeden sabit bırakması."
+  altin_talebi:
+    ad: "Altın Talebi"
+    aciklama: "Merkez bankası altın alımları gibi fiziksel altın talebini artıran gelişmeler."
+  risk_istahi_azalma:
+    ad: "Risk İştahında Azalma"
+    aciklama: "Jeopolitik, ticaret, finansal stres ve risk uyarıları gibi güvenli limana yönelimi artırabilecek gelişmeler."
+  abd_makro:
+    ad: "ABD Makro Verisi"
+    aciklama: "ABD makro veri sürprizleri; beklenti altı ve üstü zıt yönlü olduğundan varsayılan olarak birleştirilmez."

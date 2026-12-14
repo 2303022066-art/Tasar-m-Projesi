@@ -1,0 +1,88 @@
+# Şablon tabanlı, tarafsız Türkçe etki yorumları (LLM KULLANILMAZ).
+# Kurallar:
+# - Yasaklı kelime/kalıp denetimi YALNIZCA `sablonlar` ve `tur_ozel` metinlerine, yer tutucular
+#   doldurulmadan önce uygulanır. Zorunlu uyarı metinleri (yasal_uyari, bildirim_uyari) bu denetimin
+#   dışındadır; şablonlar uyarıyı literal yazmaz, {bildirim_uyari} / {yasal_uyari} yer tutucusuyla çağırır.
+# - Türkçe ek sorunlarından kaçınmak için sayılara ek getirilmez ("{k} tanesinde" gibi kalıplar kullanılır).
+# - Yön ifadeleri ek almaz; cümle "(yön: ...)" kalıbıyla kurulur.
+
+# Basit (tam kelime) yasaklı liste: küçük harfe çevrilmiş metinde tam kelime olarak aranır.
+# "alt", "alan", "sabit", "altın" gibi sözcüklerin yanlış pozitif vermemesi için alt dize araması YAPILMAZ.
+yasak_kelimeler:
+  - al
+  - alın
+  - alınız
+  - alınır mı
+  - sat
+  - satın
+  - satınız
+  - satış fırsatı
+  - alış fırsatı
+  - fırsat
+  - fırsatı
+  - kaçırma
+  - kaçırmayın
+  - kaçırmayınız
+  - kazandırır
+  - kazandırır mı
+  - garanti
+  - garantili
+  - kesin
+  - kesinlikle
+  - tavsiye ederiz
+  - tavsiye ediyoruz
+  - hemen
+
+# Kelime sınırı kullanan düzenli ifadeler (büyük/küçük harf duyarsız; Türkçe küçük harf dönüşümünden sonra uygulanır).
+# (?<!\w) ve (?!\w) Unicode sözcük karakterlerine bakar; böylece "alt", "alan", "sabit", "satış verisi" eşleşmez.
+yasak_kalip_regex:
+  - '(?<!\w)(al|alın|alınız|alalım|alınmalı)(?!\w)'
+  - '(?<!\w)(sat|satın|satınız|satalım|satılmalı)(?!\w)'
+  - '(?<!\w)satın\s+al\w*'
+  - '(?<!\w)(alış|satış|alım|satım)\s+fırsat\w*'
+  - '(?<!\w)fırsat\w*'
+  - '(?<!\w)kaçır(ma|mayın|mayınız|ırsanız|mak)\w*'
+  - '(?<!\w)kazandır\w*'
+  - '(?<!\w)garanti\w*'
+  - '(?<!\w)kesin(likle)?(?!\w)'
+  - '(?<!\w)tavsiye\s+ed\w*'
+  - '(?<!\w)hemen(?!\w)'
+
+yasal_uyari: "Bu içerik yatırım tavsiyesi değildir."
+bildirim_uyari: "Yatırım tavsiyesi değildir."
+
+yon_ifadeleri:
+  yukari: "yukarı"
+  asagi: "aşağı"
+  belirsiz: "belirgin değil"
+
+kanal_ifadeleri:
+  ons: "ons altın fiyatı"
+  kur: "dolar/TL kuru"
+  karma: "ons altın ve dolar/TL"
+
+sablonlar:
+  varsayilan: "{tur_adi}: Geçmişte bu tür olaylar gram altını {kanal} kanalı üzerinden etkilemiştir (yön: {yon})."
+  ust_tur_kullanildi: "{tur_adi}: Benzer olay sayısı az olduğundan daha geniş grup olan \"{ust_tur_adi}\" kapsamındaki geçmiş olaylar kullanılmıştır. Bu olaylar gram altını {kanal} kanalı üzerinden etkilemiştir (yön: {yon})."
+  yetersiz_veri: "{tur_adi}: Geçmişte yeterli sayıda benzer olay bulunmadığından yön değerlendirmesi yapılmamıştır."
+  bildirim_olay: "Olay Uyarısı ({tur_adi}): Geçmiş {n} benzer olaydan {k} tanesinde gram altın yükseldi (tipik değişim: {tipik}). {bildirim_uyari}"
+  bildirim_tahmin: "Günlük Tahmin: Modelin gram altın için olasılık değerlendirmesi: yükseliş {olasilik}, yön: {yon}. {bildirim_uyari}"
+
+# Tür bazlı özel metinler (varsayılanın yerine geçer). Anahtar: olay_turleri.yaml `kod` değeri.
+tur_ozel:
+  fed_faiz_indirimi: "{tur_adi}: Geçmiş Fed faiz indirimlerinde gram altın, {kanal} kanalı üzerinden etkilenmiştir (yön: {yon})."
+  tcmb_faiz_artirimi: "{tur_adi}: Geçmiş TCMB faiz artırımlarında gram altın, özellikle {kanal} kanalı üzerinden etkilenmiştir (yön: {yon})."
+  jeopolitik_eylem: "{tur_adi}: Geçmişteki benzer jeopolitik gelişmelerde gram altın, {kanal} kanalı üzerinden etkilenmiştir (yön: {yon})."
+  mb_altin_alimi: "{tur_adi}: Merkez bankası altın alımı haberlerinden sonra gram altın, {kanal} kanalı üzerinden etkilenmiştir (yön: {yon})."
+
+degiskenler:
+  tur_adi: "Olay türünün Türkçe adı (olay_turleri.yaml `ad`)."
+  ust_tur_adi: "Üst türün Türkçe adı (olay_turleri.yaml `ust_turler.*.ad`)."
+  kanal: "Etkinin ağırlıklı geçtiği kanal; kanal_ifadeleri içinden (ons, kur, karma)."
+  yon: "Geçmiş etkinin yönü; yon_ifadeleri içinden (yukari, asagi, belirsiz)."
+  n: "Karşılaştırılan geçmiş benzer olay sayısı (tam sayı, ek almaz)."
+  k: "Bu olaylardan gram altının yükseldiği olay sayısı (tam sayı, ek almaz)."
+  tipik: "Tipik (medyan) getiri, yüzde işaretiyle biçimlenmiş metin (örn. %0,8)."
+  olasilik: "Modelin yükseliş olasılığı, yüzde olarak biçimlenmiş metin (örn. %62)."
+  bildirim_uyari: "Bildirimlere eklenen kısa uyarı (yukarıdaki `bildirim_uyari`)."
+  yasal_uyari: "Uygulama içi yorum ekranlarında gösterilen uzun uyarı (yukarıdaki `yasal_uyari`)."
