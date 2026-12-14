@@ -1,13 +1,13 @@
 # Faz 0 — İskelet ve Sözleşmeler
 
 **Tarih:** 2026-12-14
-**Durum:** Dosyalar hazır. Şemanın PostgreSQL'de çalıştırılması (Docker) ve CI'ın yeşil olması **bekliyor**.
+**Durum:** Şema Docker PostgreSQL 16.16'da doğrulandı. CI sonucu §2'de.
 
 ## 1. Teslim edilenler
 
 | Dosya | Açıklama |
 |---|---|
-| `db/migrations/001_init.sql` | 10 tablo (`urun`, `gunluk_fiyat`, `gosterge`, `olay_turu`, `aktor`, `olay`, `haber`, `tahmin`, `takvim`, `cihaz`, `bildirim_log`) ve indeksler. Hedef sürüm PG16. |
+| `db/migrations/001_init.sql` | 11 tablo (`urun`, `gunluk_fiyat`, `gosterge`, `olay_turu`, `aktor`, `olay`, `haber`, `tahmin`, `takvim`, `cihaz`, `bildirim_log`) ve indeksler. Hedef sürüm PG16. |
 | `backend/openapi.yaml` | OpenAPI 3.0.3: 9 uç nokta ve ortak hata/429 yanıtları |
 | `config/olay_turleri.yaml` | 14 yönlü tür, üst türler, TR/EN anahtar kelime ve hariç tutulan kalıplar |
 | `config/aktorler.yaml` | 7 kurum (2'si pasif örnek) ve 12 kişi. Her kişinin kaynak bağlantısı ve doğrulama tarihi var. |
@@ -27,7 +27,7 @@
 | Testler | `python -m pytest -q` | `16 passed in 0.23s` |
 | Lint | `ruff check .` / `ruff format --check .` | `All checks passed!` / temiz (bkz. not) |
 | Gizli bilgi (yerel) | `detect-secrets-hook <izlenecek tüm dosyalar>` | Temiz. 3 yanlış alarm satır içi `pragma: allowlist secret` ile işaretlendi (aşağıda). |
-| Şema | `docker compose up -d db` + `psql -v ON_ERROR_STOP=1 -f /migrations/001_init.sql` | **BEKLİYOR**: Docker Desktop henüz kurulmadı |
+| Şema | `docker compose up -d db` + `docker compose exec -T db psql -U gram -d gram_altin -v ON_ERROR_STOP=1 -f /migrations/001_init.sql` | `COMMIT`, çıkış kodu 0. `\dt` 11 tablo listeledi. Sürüm: `PostgreSQL 16.16 on x86_64-pc-linux-musl` |
 | CI yeşil | GitHub Actions | **BEKLİYOR**: GitHub deposu henüz yok |
 
 Notlar:
@@ -96,7 +96,7 @@ Ayrıntı ve kaynaklar README'nin "Ücretsiz katman sınırları" bölümünde.
 | Ölçüt | Durum |
 |---|---|
 | Klasör yapısı, README taslağı, `.env.example`, `.gitignore` | ✅ |
-| `001_init.sql` | ✅ yazıldı · ⏳ PostgreSQL'de çalıştırılması bekliyor |
+| `001_init.sql` | ✅ PG16.16'da hatasız uygulandı |
 | `openapi.yaml` + doğrulayıcı | ✅ |
 | `config/*.yaml` (14 tür, aktörler, şablonlar, eşikler) | ✅ (16 test geçti) |
 | `ci.yml`, docker-compose | ✅ yazıldı · ⏳ CI yeşil olması bekliyor (depo yok) |
@@ -106,6 +106,6 @@ Ayrıntı ve kaynaklar README'nin "Ücretsiz katman sınırları" bölümünde.
 
 ## 7. Faz 0'ı kapatmak için gerekenler
 
-1. **Docker Desktop:** kurulunca `docker compose up -d db` ve migration komutu çalıştırılacak; çıktı bu rapora eklenecek.
+1. ~~Docker Desktop~~: tamamlandı (2026-12-14).
 2. **GitHub deposu:** herkese açık bir depo açılıp push edilecek ve CI'ın yeşil olduğu görülecek. `gh` CLI kurulu değil; depoyu kullanıcı açmalı ya da izin vermeli.
 3. **Ekip onayları:** Şekil 3 ile sapma listesinin karşılaştırılması ve bu fazın onayı.
