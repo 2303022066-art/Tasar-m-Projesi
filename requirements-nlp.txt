@@ -1,0 +1,5 @@
+# Olay/aktör tarama hattı (actor_watch) — FinBERT, CPU.
+# torch CPU tekerleği için: pip install -r requirements-nlp.txt --extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0
+transformers==5.27.1
+feedparser==6.0.14

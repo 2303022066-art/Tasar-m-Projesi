@@ -1,0 +1,65 @@
+# Haber kaynakları (yalnızca başlık + özet + bağlantı; tam metin çekilmez).
+# URL'ler 2026-12-14'te doğrulanmıştır (HTTP 200 ve geçerli RSS/Atom).
+#
+# Doğrulanıp ATLANAN kaynaklar:
+# - IMF haber RSS'i: imf.org tüm RSS adreslerinde otomatik istemcilere 403 (Akamai) veriyor;
+#   IMF haberleri GDELT sorgusu (grup "imf") üzerinden izlenir.
+# - PBOC: İngilizce RSS yok (pbc.gov.cn/rss 404; /en sayfasında RSS bağlantısı yok);
+#   PBOC haberleri GDELT sorgusu (grup "pboc") üzerinden izlenir.
+# - TCMB Türkçe duyuru RSS'i bulunamadı (TR yolları 404); yalnızca İngilizce Atom akışları var.
+
+rss:
+  - ad: fed_para_politikasi
+    kaynak: "rss:fed"
+    url: "https://www.federalreserve.gov/feeds/press_monetary.xml"
+    dil: en
+  - ad: fed_tum_duyurular
+    kaynak: "rss:fed"
+    url: "https://www.federalreserve.gov/feeds/press_all.xml"
+    dil: en
+  - ad: ecb_basin
+    kaynak: "rss:ecb"
+    url: "https://www.ecb.europa.eu/rss/press.xml"
+    dil: en
+  - ad: tcmb_basin_duyurulari
+    kaynak: "rss:tcmb"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Bottom+Menu/Other/RSS/Press+Releases"
+    dil: en
+    # Atom güncelleme alanı TSİ yerel saatidir ("Dec 10, 2026, 2:00:00 PM")
+    zaman_bicimi: "%b %d, %Y, %I:%M:%S %p"
+    zaman_dilimi: "Europe/Istanbul"
+  - ad: tcmb_ppk_kararlari
+    kaynak: "rss:tcmb"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Bottom+Menu/Other/RSS/MPC+Decisions"
+    dil: en
+    zaman_bicimi: "%b %d, %Y, %I:%M:%S %p"
+    zaman_dilimi: "Europe/Istanbul"
+  - ad: tcmb_baskan_konusmalari
+    kaynak: "rss:tcmb"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Bottom+Menu/Other/RSS/Remarks+by+Governor"
+    dil: en
+    zaman_bicimi: "%b %d, %Y, %I:%M:%S %p"
+    zaman_dilimi: "Europe/Istanbul"
+
+gdelt:
+  url: "https://api.gdeltproject.org/api/v2/doc/doc"
+  kaynak: "gdelt"
+  maks_kayit: 75
+  bekleme_sn: 6           # GDELT: istekler arasında en az 5 sn
+  # Her grup için aktorler.yaml anahtar kelimelerinden tek bir OR sorgusu kurulur.
+  # Tek başına çok kısa (<3 karakter) kelimeler GDELT'te geçersizdir ve atlanır.
+  gruplar:
+    - ad: fed
+      aktorler: [fed, kevin_warsh]
+    - ad: tcmb
+      aktorler: [tcmb, fatih_karahan]
+    - ad: ecb
+      aktorler: [ecb, christine_lagarde]
+    - ad: pboc
+      aktorler: [pboc, pan_gongsheng]
+    - ad: imf
+      aktorler: [imf, kristalina_georgieva]
+    - ad: hukumet
+      aktorler: [donald_trump, scott_bessent]
+    - ad: finans_kisileri
+      aktorler: [jamie_dimon, david_solomon, larry_fink, ray_dalio, greg_abel]
