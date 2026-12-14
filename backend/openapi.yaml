@@ -1,0 +1,511 @@
+openapi: 3.0.3
+info:
+  title: Gram Altın AI API
+  version: 1.0.0
+  description: |
+    Okuma ağırlıklı API. Veriler GitHub Actions üzerinde çalışan ml/ hattı tarafından
+    PostgreSQL'e yazılır; API yalnızca okur ve cihaz belirteçlerini kaydeder/siler.
+
+    Sözleşme kuralları:
+    * Tüm getiriler doğal log getiridir (0.006 ≈ +%0,6).
+    * Zaman damgaları ISO 8601 (UTC, `Z`), tarihler `YYYY-MM-DD` (Türkiye iş günü).
+    * İstek sınırı: IP başına dakikada 60 istek; aşılırsa 429 + `Retry-After`.
+    * Bu içerik yatırım tavsiyesi değildir.
+  license:
+    name: MIT
+servers:
+  - url: https://api.example.invalid
+    description: Barındırma adresi Faz 4'te belirlenecek (yalnızca HTTPS)
+tags:
+  - name: sistem
+  - name: fiyat
+  - name: haber
+  - name: tahmin
+  - name: olay
+  - name: takvim
+  - name: cihaz
+
+paths:
+  /health:
+    get:
+      tags: [sistem]
+      operationId: saglik
+      summary: Sağlık kontrolü
+      responses:
+        "200":
+          description: Servis ayakta
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Saglik" }
+        "503":
+          description: Veri tabanına ulaşılamıyor
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Saglik" }
+
+  /fiyat:
+    get:
+      tags: [fiyat]
+      operationId: fiyatGetir
+      summary: Gram altın, ons altın (USD) ve USD/TRY son N işlem günü
+      parameters:
+        - name: gun
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 365, default: 30 }
+      responses:
+        "200":
+          description: Fiyat serisi (eskiden yeniye)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FiyatYaniti" }
+        "422": { $ref: "#/components/responses/Dogrulama" }
+        "429": { $ref: "#/components/responses/IstekSiniri" }
+
+  /haberler:
+    get:
+      tags: [haber]
+      operationId: haberleriGetir
+      summary: Haberler (duygu, olay türü, aktör ve etki yorumu ile), yeniden eskiye
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - name: aktor
+          in: query
+          description: Aktör kodu (ör. `fed`)
+          schema: { type: string, maxLength: 48 }
+        - name: tur
+          in: query
+          description: Olay türü kodu (ör. `fed_faiz_indirimi`)
+          schema: { type: string, maxLength: 48 }
+        - name: yalnizca_onemli
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Haber listesi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HaberListesi" }
+        "422": { $ref: "#/components/responses/Dogrulama" }
+        "429": { $ref: "#/components/responses/IstekSiniri" }
+
+  /tahmin/guncel:
+    get:
+      tags: [tahmin]
+      operationId: guncelTahmin
+      summary: En son h=1 ve h=5 tahmini
+      responses:
+        "200":
+          description: Güncel tahmin
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GuncelTahmin" }
+        "404":
+          description: Henüz hiç tahmin üretilmedi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Hata" }
+        "429": { $ref: "#/components/responses/IstekSiniri" }
+
+  /tahmin/isabet:
+    get:
+      tags: [tahmin]
+      operationId: isabetKarnesi
+      summary: Gerçekleşmiş son N tahminin isabet karnesi
+      parameters:
+        - name: n
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 250, default: 30 }
+        - name: ufuk
+          in: query
+          schema: { type: integer, enum: [1, 5], default: 1 }
+      responses:
+        "200":
+          description: İsabet karnesi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IsabetKarnesi" }
+        "422": { $ref: "#/components/responses/Dogrulama" }
+        "429": { $ref: "#/components/responses/IstekSiniri" }
+
+  /olaylar/{id}:
+    get:
+      tags: [olay]
+      operationId: olayDetay
+      summary: Olay ayrıntısı ve geçmiş benzer olay istatistiği
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64, minimum: 1 }
+      responses:
+        "200":
+          description: Olay ayrıntısı
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OlayDetay" }
+        "404":
+          description: Olay bulunamadı
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Hata" }
+        "422": { $ref: "#/components/responses/Dogrulama" }
+        "429": { $ref: "#/components/responses/IstekSiniri" }
+
+  /takvim:
+    get:
+      tags: [takvim]
+      operationId: takvimGetir
+      summary: Bugünden itibaren N gün içindeki toplantılar ve veri açıklamaları
+      parameters:
+        - name: gun
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 180, default: 30 }
+      responses:
+        "200":
+          description: Takvim (tarihe göre artan)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TakvimListesi" }
+        "422": { $ref: "#/components/responses/Dogrulama" }
+        "429": { $ref: "#/components/responses/IstekSiniri" }
+
+  /devices:
+    post:
+      tags: [cihaz]
+      operationId: cihazKaydet
+      summary: FCM cihaz belirteci kaydı (idempotent)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CihazKayit" }
+      responses:
+        "201":
+          description: Yeni kayıt oluşturuldu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Cihaz" }
+        "200":
+          description: Belirteç zaten kayıtlıydı; son görülme zamanı güncellendi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Cihaz" }
+        "422": { $ref: "#/components/responses/Dogrulama" }
+        "429": { $ref: "#/components/responses/IstekSiniri" }
+
+  /devices/{token}:
+    delete:
+      tags: [cihaz]
+      operationId: cihazSil
+      summary: Cihaz belirtecini sil (idempotent; kayıt yoksa da 204)
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string, minLength: 20, maxLength: 4096 }
+      responses:
+        "204":
+          description: Silindi veya zaten yoktu
+        "429": { $ref: "#/components/responses/IstekSiniri" }
+
+components:
+  responses:
+    Dogrulama:
+      description: Geçersiz parametre
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Hata" }
+    IstekSiniri:
+      description: İstek sınırı aşıldı (IP başına dakikada 60)
+      headers:
+        Retry-After:
+          description: Saniye cinsinden bekleme süresi
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Hata" }
+
+  schemas:
+    Hata:
+      type: object
+      required: [hata]
+      properties:
+        hata: { type: string, example: "olay bulunamadı" }
+        ayrinti:
+          nullable: true
+          description: Ek ayrıntı (ör. doğrulama hataları listesi)
+
+    Saglik:
+      type: object
+      required: [durum, veritabani, zaman, surum]
+      properties:
+        durum: { type: string, enum: [ok, hata] }
+        veritabani: { type: string, enum: [ok, hata] }
+        zaman: { type: string, format: date-time }
+        surum: { type: string, example: "1.0.0" }
+
+    FiyatNoktasi:
+      type: object
+      required: [tarih, gram_altin, ons_usd, usd_try]
+      properties:
+        tarih: { type: string, format: date }
+        gram_altin: { type: number, nullable: true, description: "TL/gram" }
+        ons_usd: { type: number, nullable: true, description: "USD/ons" }
+        usd_try: { type: number, nullable: true }
+
+    FiyatYaniti:
+      type: object
+      required: [urun, gun, son_guncelleme, guncel_degil, seri]
+      properties:
+        urun: { type: string, example: XAUTRY }
+        gun: { type: integer }
+        son_guncelleme: { type: string, format: date-time, nullable: true }
+        guncel_degil: { type: boolean }
+        seri:
+          type: array
+          items: { $ref: "#/components/schemas/FiyatNoktasi" }
+
+    AktorOzet:
+      type: object
+      required: [kod, ad, kategori]
+      properties:
+        kod: { type: string, example: fed }
+        ad: { type: string }
+        kategori: { type: string, enum: [kurum, kisi] }
+
+    OlayTuruOzet:
+      type: object
+      required: [kod, ad, ust_tur, eylem_yonu]
+      properties:
+        kod: { type: string, example: fed_faiz_indirimi }
+        ad: { type: string }
+        ust_tur: { type: string }
+        eylem_yonu: { type: string }
+
+    Haber:
+      type: object
+      required: [id, kaynak, baslik, yayin_zamani, onemli]
+      properties:
+        id: { type: integer, format: int64 }
+        kaynak: { type: string }
+        baslik: { type: string }
+        ozet: { type: string, nullable: true }
+        url: { type: string, nullable: true }
+        yayin_zamani: { type: string, format: date-time }
+        duygu_skoru: { type: number, minimum: -1, maximum: 1, nullable: true }
+        duygu_etiketi: { type: string, enum: [pozitif, negatif, notr], nullable: true }
+        aktor:
+          allOf: [{ $ref: "#/components/schemas/AktorOzet" }]
+          nullable: true
+        olay_turu:
+          allOf: [{ $ref: "#/components/schemas/OlayTuruOzet" }]
+          nullable: true
+        olay_id: { type: integer, format: int64, nullable: true }
+        etki_yorumu: { type: string, nullable: true }
+        onemli: { type: boolean }
+
+    HaberListesi:
+      type: object
+      required: [ogeler]
+      properties:
+        ogeler:
+          type: array
+          items: { $ref: "#/components/schemas/Haber" }
+
+    KanalAciklama:
+      type: object
+      description: "Log ayrıştırma: toplam = ons_katkisi + kur_katkisi (gram ≈ ons × kur / 31,1035)"
+      required: [pencere_gun, ons_katkisi, kur_katkisi, toplam]
+      properties:
+        pencere_gun: { type: integer, enum: [1, 5] }
+        ons_katkisi: { type: number }
+        kur_katkisi: { type: number }
+        toplam: { type: number }
+        baskin_kanal: { type: string, enum: [ons, kur, karma] }
+
+    BenzerOlay:
+      type: object
+      required: [tarih, baslik]
+      properties:
+        olay_id: { type: integer, format: int64, nullable: true }
+        tarih: { type: string, format: date }
+        baslik: { type: string }
+        getiri_1g: { type: number, nullable: true }
+        getiri_5g: { type: number, nullable: true }
+
+    MotorSonucu:
+      type: object
+      description: Geçmiş benzer olay motoru çıktısı (tek ufuk)
+      required: [ufuk_gun, yeterli_veri, ornek_sayisi]
+      properties:
+        ufuk_gun: { type: integer, enum: [1, 5] }
+        yeterli_veri: { type: boolean, description: "|B| < 8 ise false; bu durumda bildirim gönderilmez" }
+        kullanilan_tur: { type: string, nullable: true, description: "Olay türü kodu veya üst tür kodu" }
+        ust_tur_kullanildi: { type: boolean }
+        ornek_sayisi: { type: integer, minimum: 0 }
+        yon_orani: { type: number, minimum: 0, maximum: 1, nullable: true }
+        tipik: { type: number, nullable: true, description: "Q50 log getiri" }
+        alt_sinir: { type: number, nullable: true, description: "Q10" }
+        ust_sinir: { type: number, nullable: true, description: "Q90" }
+
+    Tahmin:
+      type: object
+      required:
+        [ufuk_gun, tarih, hedef_tarih, yon, yon_olasiligi, alt_sinir, tipik_getiri, ust_sinir,
+         model_surumu]
+      properties:
+        id: { type: integer, format: int64 }
+        ufuk_gun: { type: integer, enum: [1, 5] }
+        tarih: { type: string, format: date, description: "Dayanılan son kapanış (t)" }
+        hedef_tarih: { type: string, format: date }
+        yon: { type: string, enum: [yukari, asagi, belirsiz], description: "0,40–0,60 arası belirsiz" }
+        yon_olasiligi: { type: number, minimum: 0, maximum: 1 }
+        alt_sinir: { type: number, description: "Q10 log getiri" }
+        tipik_getiri: { type: number, description: "Q50 log getiri" }
+        ust_sinir: { type: number, description: "Q90 log getiri" }
+        kanal_aciklama:
+          allOf: [{ $ref: "#/components/schemas/KanalAciklama" }]
+          nullable: true
+        ornek_sayisi: { type: integer, nullable: true }
+        yukari_orani: { type: number, nullable: true }
+        benzer_olaylar:
+          type: array
+          items: { $ref: "#/components/schemas/BenzerOlay" }
+        model_surumu: { type: string }
+        saf_modeli_gecti:
+          type: boolean
+          nullable: true
+          description: "false ise istemci 'saf modeli geçemedi' notunu gösterir"
+        veri_durumu:
+          type: object
+          nullable: true
+          additionalProperties: { type: string }
+
+    OlayOzet:
+      type: object
+      required: [id, tur, tarih, baslik]
+      properties:
+        id: { type: integer, format: int64 }
+        tur: { $ref: "#/components/schemas/OlayTuruOzet" }
+        aktor:
+          allOf: [{ $ref: "#/components/schemas/AktorOzet" }]
+          nullable: true
+        tarih: { type: string, format: date }
+        baslik: { type: string }
+        etki_yorumu: { type: string, nullable: true }
+
+    GuncelTahmin:
+      type: object
+      required: [urun, guncel_degil, yasal_uyari, tahminler]
+      properties:
+        urun: { type: string, example: XAUTRY }
+        son_guncelleme: { type: string, format: date-time, nullable: true }
+        guncel_degil: { type: boolean, description: "Son tahmin beklenen iş gününden eskiyse true" }
+        yasal_uyari: { type: string, example: "Bu içerik yatırım tavsiyesi değildir." }
+        tahminler:
+          type: array
+          description: "h=1 ve h=5 (varsa)"
+          items: { $ref: "#/components/schemas/Tahmin" }
+        son_olay:
+          allOf: [{ $ref: "#/components/schemas/OlayOzet" }]
+          nullable: true
+        son_olay_istatistigi:
+          type: array
+          items: { $ref: "#/components/schemas/MotorSonucu" }
+
+    IsabetOgesi:
+      type: object
+      required: [tarih, hedef_tarih, ufuk_gun, yon_olasiligi, tahmin_yon, gerceklesen_getiri,
+                 gerceklesen_yon, isabetli]
+      properties:
+        tarih: { type: string, format: date }
+        hedef_tarih: { type: string, format: date }
+        ufuk_gun: { type: integer, enum: [1, 5] }
+        yon_olasiligi: { type: number }
+        tahmin_yon: { type: string, enum: [yukari, asagi] }
+        gerceklesen_getiri: { type: number }
+        gerceklesen_yon: { type: string, enum: [yukari, asagi] }
+        isabetli: { type: boolean }
+        aralik_icinde: { type: boolean, description: "Gerçekleşen getiri Q10–Q90 içinde mi" }
+
+    IsabetKarnesi:
+      type: object
+      required: [ufuk_gun, istenen, degerlendirilen, isabetli, isabet_orani, ogeler]
+      properties:
+        ufuk_gun: { type: integer, enum: [1, 5] }
+        istenen: { type: integer }
+        degerlendirilen: { type: integer, description: "gerceklesen_getiri dolu tahmin sayısı" }
+        isabetli: { type: integer }
+        isabet_orani: { type: number, nullable: true }
+        aralik_kapsama_orani: { type: number, nullable: true }
+        ogeler:
+          type: array
+          items: { $ref: "#/components/schemas/IsabetOgesi" }
+
+    OlayDetay:
+      type: object
+      required: [id, tur, tarih, etkili_tarih, baslik, onay_durumu, kaynak, motor, benzer_olaylar,
+                 yasal_uyari]
+      properties:
+        id: { type: integer, format: int64 }
+        tur: { $ref: "#/components/schemas/OlayTuruOzet" }
+        aktor:
+          allOf: [{ $ref: "#/components/schemas/AktorOzet" }]
+          nullable: true
+        tarih: { type: string, format: date }
+        olay_zamani: { type: string, format: date-time, nullable: true }
+        etkili_tarih: { type: string, format: date }
+        baslik: { type: string }
+        etki_yorumu: { type: string, nullable: true }
+        onay_durumu: { type: string, enum: [otomatik, elle_onaylandi] }
+        kaynak: { type: string }
+        kaynak_url: { type: string, nullable: true }
+        motor:
+          type: array
+          description: "h=1 ve h=5; motor henüz çalışmadıysa boş"
+          items: { $ref: "#/components/schemas/MotorSonucu" }
+        benzer_olaylar:
+          type: array
+          description: "En yakın 3 geçmiş örnek"
+          items: { $ref: "#/components/schemas/BenzerOlay" }
+        yasal_uyari: { type: string }
+
+    TakvimOgesi:
+      type: object
+      required: [id, tarih, tip, baslik]
+      properties:
+        id: { type: integer, format: int64 }
+        tarih: { type: string, format: date }
+        zaman: { type: string, format: date-time, nullable: true }
+        tip: { type: string, enum: [toplanti, veri_aciklamasi] }
+        baslik: { type: string }
+        aktor:
+          allOf: [{ $ref: "#/components/schemas/AktorOzet" }]
+          nullable: true
+        kaynak_url: { type: string, nullable: true }
+
+    TakvimListesi:
+      type: object
+      required: [ogeler]
+      properties:
+        ogeler:
+          type: array
+          items: { $ref: "#/components/schemas/TakvimOgesi" }
+
+    CihazKayit:
+      type: object
+      required: [bildirim_belirteci]
+      additionalProperties: false
+      properties:
+        bildirim_belirteci: { type: string, minLength: 20, maxLength: 4096 }
+        platform: { type: string, enum: [android], default: android }
+
+    Cihaz:
+      type: object
+      required: [bildirim_belirteci, platform, kayit_t]
+      properties:
+        bildirim_belirteci: { type: string }
+        platform: { type: string, enum: [android] }
+        kayit_t: { type: string, format: date-time }
