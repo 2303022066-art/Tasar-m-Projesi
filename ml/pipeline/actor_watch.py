@@ -1,10 +1,14 @@
 """Aktör izleme: resmî RSS + GDELT → haber → FinBERT → sınıflandırma → olay → motor.
 
-    python -m ml.pipeline.actor_watch [--kuru] [--saat 2]
+    python -m ml.pipeline.actor_watch [--kuru] [--saat 2] [--gdelt otomatik|her|yok]
 
 Her kaynak `durum.kaynak` içinde çalışır; bozuk kaynak atlanır. Yalnızca başlık, özet ve
 bağlantı saklanır (tam metin çekilmez). Önemli haber = aktör + tür + |duygu| >= eşik.
 Bildirim yalnızca bildirim_log'a yazılır (gönderim Faz 5); --kuru ile kuru_calistirma=true.
+RSS her çalışmada; GDELT otomatik modda yalnızca UTC dakikası < 30 olan (saat başı) çalışmada.
+İSTİSNA (resmî karar): TCMB PPK kararı haberleri (kaynaklar.yaml `tcmb_ppk_karari: true`) duygu
+eşiğinden MUAF önemli sayılır; tür başlıktan değil EVDS serisinden belirlenir
+(ml/events/tcmb_karar).
 Çıkış kodu: tüm kaynaklar başarısızsa 1, aksi halde 0.
 """
 
@@ -14,6 +18,7 @@ import argparse
 import calendar
 import logging
 import os
+import random
 import time
 from collections import defaultdict
 from dataclasses import dataclass
@@ -21,14 +26,18 @@ from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import feedparser
+import pandas as pd
 import psycopg
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from ml.common import durum
 from ml.common.ayarlar import yukle
 from ml.common.db import baglan
 from ml.common.http import oturum
 from ml.common.zaman import TSI
-from ml.events import duygu
+from ml.events import duygu, tcmb_karar
 from ml.events.classifier import aktor_bul, olay_aktoru, tur_bul
 from ml.events.event_engine import etkili_tarih
 from ml.events.olay_isle import Baglam, baglam_yukle, olay_isle
@@ -37,6 +46,36 @@ from ml.features.calendar_align import tr_is_gunleri
 log = logging.getLogger("gram_altin")
 
 GDELT_DIL = {"english": "en", "turkish": "tr"}
+PPK_KAYNAK = (
+    "rss:tcmb_ppk"  # kaynaklar.yaml'da tcmb_ppk_karari: true olan kaynağın haber.kaynak değeri
+)
+GDELT_MODLARI = ("otomatik", "her", "yok")
+GDELT_429_BEKLEME_SN = 60
+
+
+class GdeltHizSiniri(RuntimeError):
+    """GDELT 429: bir kez beklendi, yine reddedildi → sorgu atlanır."""
+
+
+def gdelt_calissin_mi(mod: str, simdi: datetime) -> tuple[bool, str]:
+    """GDELT bu çalışmada çalışsın mı? otomatik: yalnızca UTC dakikası < 30 (saat başı çalışma)."""
+    if mod == "her":
+        return True, "her (zorla)"
+    if mod == "yok":
+        return False, "yok (zorla atla)"
+    u = simdi.astimezone(UTC)
+    if u.minute < 30:
+        return True, f"otomatik: UTC dakika {u.minute} < 30 → GDELT çalışır"
+    return False, f"otomatik: UTC dakika {u.minute} >= 30 → GDELT atlanır"
+
+
+def gdelt_oturumu() -> requests.Session:
+    """429 elle yönetilir (urllib3 429'da RetryError fırlatırdı); yalnızca 5xx otomatik denenir."""
+    s = requests.Session()
+    retry = Retry(total=2, backoff_factor=2, status_forcelist=(500, 502, 503, 504))
+    s.mount("https://", HTTPAdapter(max_retries=retry))
+    s.headers["User-Agent"] = oturum().headers["User-Agent"]
+    return s
 
 
 @dataclass(frozen=True)
@@ -111,8 +150,16 @@ def gdelt_cek(grup: dict, ayar: dict, http, timespan: str) -> list[Haber]:
         "sort": "datedesc",
     }
     veri = None
+    rate_denendi = False
     for deneme in range(3):
         r = http.get(ayar["url"], params=params, timeout=60)
+        if r.status_code == 429:
+            if rate_denendi:
+                raise GdeltHizSiniri(f"GDELT {grup['ad']}: 429, yeniden denemede de reddedildi")
+            rate_denendi = True
+            log.warning("GDELT %s: 429, %d sn geri çekiliyor", grup["ad"], GDELT_429_BEKLEME_SN)
+            time.sleep(GDELT_429_BEKLEME_SN)
+            continue
         if r.status_code == 200 and r.text.lstrip().startswith(("{", "[")):
             veri = r.json()
             break
@@ -120,7 +167,7 @@ def gdelt_cek(grup: dict, ayar: dict, http, timespan: str) -> list[Haber]:
             veri = {}  # sonuç yok
             break
         log.warning("GDELT %s: yanıt %s, bekleniyor", grup["ad"], r.status_code)
-        time.sleep(ayar["bekleme_sn"] * (deneme + 1))
+        time.sleep(ayar["bekleme_sn"] * (deneme + 1) + random.uniform(0, 3))
     if veri is None:
         raise RuntimeError("GDELT geçerli yanıt vermedi (hız sınırı?)")
     sonuc = []
@@ -164,7 +211,9 @@ def haberleri_isle(
     saat: float,
     sayac: Sayac,
     baglam: Baglam | None,
+    ppk: bool = False,
 ) -> Baglam | None:
+    """ppk=True: TCMB PPK karar kaynağı → aktör tcmb; tür/önemli EVDS ile sonra belirlenir."""
     simdi = datetime.now(UTC)
     alt = simdi - timedelta(hours=saat)
     sayac.cekilen += len(haberler)
@@ -191,9 +240,12 @@ def haberleri_isle(
     skorlar = duygu.skorla([duygu.metin_hazirla(h.baslik, h.ozet) for _, h in yeni])
     for (haber_id, h), (skor, etiket) in zip(yeni, skorlar, strict=True):
         metin = duygu.metin_hazirla(h.baslik, h.ozet)
-        a_kod = aktor_bul(metin)
-        t_kod = tur_bul(metin, a_kod)
-        onemli = bool(a_kod and t_kod and abs(skor) >= esik)
+        if ppk:
+            a_kod, t_kod, onemli = "tcmb", None, False
+        else:
+            a_kod = aktor_bul(metin)
+            t_kod = tur_bul(metin, a_kod)
+            onemli = bool(a_kod and t_kod and abs(skor) >= esik)
         olay_id = None
         if onemli:
             sayac.onemli += 1
@@ -255,42 +307,134 @@ def _olay_al(
     return olay_id, bool(yeni)
 
 
+def tcmb_yeniden_dene(
+    conn: psycopg.Connection,
+    kuru: bool,
+    sayac: Sayac,
+    baglam: Baglam | None,
+    simdi: datetime | None = None,
+) -> Baglam | None:
+    """Son 3 günün tür'ü boş TCMB PPK haberlerini EVDS ile sınıflandır (her çalışmada).
+
+    Resmî karar olduğu için duygu eşiği UYGULANMAZ: yön bulunursa onemli=true.
+    EVDS henüz güncellenmediyse haber bir sonraki çalışmaya bırakılır.
+    """
+    simdi = simdi or datetime.now(UTC)
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT id, baslik, url, yayin_zamani, tur_id FROM haber "
+            "WHERE kaynak = %s AND yayin_zamani >= %s",
+            (PPK_KAYNAK, simdi - timedelta(days=tcmb_karar.PENCERE_GUN + 7)),
+        )
+        satirlar = cur.fetchall()
+    df = pd.DataFrame(satirlar, columns=["id", "baslik", "url", "yayin_zamani", "tur_id"])
+    if df.empty:
+        return baglam
+    df["yayin_zamani"] = pd.to_datetime(df["yayin_zamani"], utc=True)
+    aday = tcmb_karar.ppk_adaylari(df, simdi)
+    if aday.empty:
+        return baglam
+    ilk = aday["yayin_zamani"].min().astimezone(TSI).date()
+    seri = tcmb_karar.politika_faizi(ilk - timedelta(days=10), simdi.astimezone(TSI).date())
+    aktor_id, tur_id = _idler(conn)
+    for _, r in aday.iterrows():
+        yz = r["yayin_zamani"].to_pydatetime()
+        gun = yz.astimezone(TSI).date()
+        yon = tcmb_karar.karar_yonu(seri, gun)
+        if yon is None:
+            log.info("EVDS henüz güncellenmedi: TCMB karar haberi %s (%s)", r["id"], gun)
+            continue
+        degisim = tcmb_karar.karar_degisimi(seri, gun) or 0.0
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT o.baslik FROM olay o JOIN olay_turu t ON t.id = o.tur_id "
+                "WHERE t.kod LIKE 'tcmb_faiz_%%' AND o.tarih < %s AND o.baslik ~ '%%[0-9]' "
+                "ORDER BY o.tarih DESC LIMIT 1",
+                (gun,),
+            )
+            onceki = cur.fetchone()
+        seviye = tcmb_karar.seviye_cikar(onceki[0]) if onceki else None
+        baslik = tcmb_karar.baslik_uret(yon, degisim, seviye)
+        h = Haber("tcmb.gov.tr", baslik, None, r["url"], yz, "tr")
+        olay_id, yeni_olay = _olay_al(conn, h, yon, "tcmb", aktor_id, tur_id)
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE haber SET tur_id = %s, olay_id = %s, onemli = TRUE WHERE id = %s",
+                (tur_id.get(yon), olay_id, int(r["id"])),
+            )
+        sayac.onemli += 1
+        log.info("TCMB karar sınıflandı: haber %s → %s (Δ=%.2f puan)", r["id"], yon, degisim)
+        if olay_id is not None and yeni_olay:
+            sayac.olay += 1
+            if baglam is None:
+                baglam = baglam_yukle(conn)
+            try:
+                with conn.transaction():
+                    s = olay_isle(conn, olay_id, kuru, baglam=baglam)
+                sayac.bildirim += int(s["bildirim_loglandi"])
+            except Exception as e:  # noqa: BLE001
+                log.error("olay_isle hatası olay=%s: %s: %s", olay_id, type(e).__name__, e)
+    return baglam
+
+
 # --------------------------------------------------------------------------- CLI
 
 
-def calistir(saat: float, kuru: bool) -> tuple[durum.KaynakDurumu, dict[str, Sayac]]:
+def calistir(
+    saat: float, kuru: bool, gdelt_modu: str = "otomatik"
+) -> tuple[durum.KaynakDurumu, dict[str, Sayac], str]:
     kd = durum.KaynakDurumu()
     sayaclar: dict[str, Sayac] = defaultdict(Sayac)
     kay = yukle("kaynaklar")
     http = oturum(deneme=3)
     baglam: Baglam | None = None
     timespan = f"{max(1, int(-(-saat // 1)))}h"
+    gdelt_var, gdelt_not = gdelt_calissin_mi(gdelt_modu, datetime.now(UTC))
+    log.info("GDELT modu: %s", gdelt_not)
     with baglan() as conn:
         for k in kay["rss"]:
             ad = f"rss/{k['ad']}"
             with kd.kaynak(ad):
                 h = rss_cek(k, http)
-                baglam = haberleri_isle(conn, h, kuru, saat, sayaclar[ad], baglam)
+                baglam = haberleri_isle(
+                    conn, h, kuru, saat, sayaclar[ad], baglam, ppk=bool(k.get("tcmb_ppk_karari"))
+                )
                 conn.commit()
             if kd.durumlar.get(ad) == durum.ATLANDI:
                 conn.rollback()
-        g = kay["gdelt"]
-        for i, grup in enumerate(g["gruplar"]):
-            ad = f"gdelt/{grup['ad']}"
-            if i:
-                time.sleep(g["bekleme_sn"])
-            with kd.kaynak(ad):
-                h = gdelt_cek(grup, g, http, timespan)
-                baglam = haberleri_isle(conn, h, kuru, saat, sayaclar[ad], baglam)
-                conn.commit()
-            if kd.durumlar.get(ad) == durum.ATLANDI:
-                conn.rollback()
-    return kd, sayaclar
+        ad = "tcmb_karar/evds"
+        with kd.kaynak(ad):
+            baglam = tcmb_yeniden_dene(conn, kuru, sayaclar[ad], baglam)
+            conn.commit()
+        if kd.durumlar.get(ad) == durum.ATLANDI:
+            conn.rollback()
+        if gdelt_var:
+            g = kay["gdelt"]
+            gh = gdelt_oturumu()
+            for i, grup in enumerate(g["gruplar"]):
+                ad = f"gdelt/{grup['ad']}"
+                if i:
+                    time.sleep(g["bekleme_sn"] + random.uniform(0, 3))
+                with kd.kaynak(ad):
+                    h = gdelt_cek(grup, g, gh, timespan)
+                    baglam = haberleri_isle(conn, h, kuru, saat, sayaclar[ad], baglam)
+                    conn.commit()
+                if kd.durumlar.get(ad) == durum.ATLANDI:
+                    conn.rollback()
+    return kd, sayaclar, gdelt_not
 
 
-def ozet_yaz(kd: durum.KaynakDurumu, sayaclar: dict[str, Sayac], saat: float, kuru: bool) -> str:
+def ozet_yaz(
+    kd: durum.KaynakDurumu,
+    sayaclar: dict[str, Sayac],
+    saat: float,
+    kuru: bool,
+    gdelt_notu: str = "",
+) -> str:
     sat = [
         f"### Aktör izleme (son {saat:g} saat, kuru={kuru})",
+        "",
+        f"GDELT modu: {gdelt_notu}",
         "",
         "| Kaynak | Durum | Çekilen | Yeni | Önemli | Olay | Bildirim kaydı |",
         "|---|---|---:|---:|---:|---:|---:|",
@@ -318,10 +462,16 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--kuru", action="store_true", help="bildirimleri kuru_calistirma=true yaz")
     ap.add_argument("--saat", type=float, default=2.0, help="son kaç saatin haberleri")
+    ap.add_argument(
+        "--gdelt",
+        choices=GDELT_MODLARI,
+        default="otomatik",
+        help="otomatik: yalnızca UTC dakikası <30 olan çalışmada; her: hep; yok: hiç",
+    )
     a = ap.parse_args()
     kuru = a.kuru or bool(yukle("esikler")["bildirim"]["kuru_calistirma"])
-    kd, sayaclar = calistir(a.saat, kuru)
-    metin = ozet_yaz(kd, sayaclar, a.saat, kuru)
+    kd, sayaclar, gdelt_notu = calistir(a.saat, kuru, a.gdelt)
+    metin = ozet_yaz(kd, sayaclar, a.saat, kuru, gdelt_notu)
     print(metin)
     dosya = os.environ.get("GITHUB_STEP_SUMMARY")
     if dosya:
