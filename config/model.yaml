@@ -1,0 +1,65 @@
+# Faz 2 geri test protokolü — ÖN KAYIT
+# Bu dosya, hiçbir model geri testi çalıştırılmadan ÖNCE commit edilmiştir (2026-12-14).
+# Sonuçlar görüldükten sonra buradaki değerler DEĞİŞTİRİLMEZ. Değişiklik gerekirse yeni bir
+# sürüm (model_surumu) açılır, gerekçesi raporlanır ve eski sonuçlar da raporda kalır.
+
+surum: "v1"
+tohum: 42                       # numpy / xgboost / sklearn rastgelelik tohumu
+
+veri:
+  baslangic: "2015-01-01"
+  # Model özelliklerine girmeyen sütunlar (geçmişi yok veya yalnızca gösterim amaçlı)
+  haric_ozellikler: ["HABER_DUYGU"]
+
+walk_forward:
+  ilk_egitim_is_gunu: 750       # ~3 yıl genişleyen pencere ile başlar
+  yeniden_egitim_is_gunu: 21    # ~ayda bir yeniden fit
+  # Arındırma (purge): eğitim satırı j'nin hedefi j+h kapanışında gerçekleşir.
+  # Test bloğu i'de başlıyorsa yalnızca j + h <= i olan satırlar eğitime girer.
+  pencere: genisleyen           # expanding window
+
+modeller:
+  lojistik:
+    # StandardScaler + LogisticRegression (Pipeline: scaler yalnızca eğitim penceresinde fit edilir)
+    C: 0.1
+    max_iter: 5000
+  xgboost:
+    n_estimators: 300
+    max_depth: 3
+    learning_rate: 0.03
+    subsample: 0.8
+    colsample_bytree: 0.6
+    min_child_weight: 10
+    reg_lambda: 1.0
+    n_jobs: 1                   # tekrar üretilebilirlik
+    tree_method: hist
+
+saf_modeller:
+  # 1) her_gun_yukselir: yön = yukarı; olasılık = eğitim penceresindeki yukarı oranı
+  # 2) dunku_yon_surer: yön = son 1 günlük gram getirisinin işareti (her iki ufukta da,
+  #    agent_prompt tanımına sadık); olasılık = eğitimde bu kuralın isabet oranından
+  - her_gun_yukselir
+  - dunku_yon_surer
+  # "En iyi saf model" = test döneminde en yüksek yön isabetine sahip saf model
+  # (karşılaştırmayı modelin aleyhine sıkılaştırır).
+
+anlamlilik:
+  test: mcnemar_kesin           # eşleştirilmiş: model ve en iyi saf modelin doğru/yanlış tabloları
+  alfa: 0.05
+  yon: tek_yonlu                # H1: model isabeti > saf model isabeti
+  # h=5 hedefleri örtüşür (bağımsız değil) → test her 5. satırdan oluşan örtüşmeyen alt
+  # örneklemde yapılır; 5 farklı başlangıç kaydırması ayrı ayrı raporlanır, karar en kötü
+  # (en büyük) p değerine göre verilir.
+
+aralik:
+  yontem: oynaklik_olcekli_ampirik_kantil
+  # z = r_h / (sigma20_t * sqrt(h)); sigma20 = gram günlük log getirisinin 20 günlük std'si
+  # Q10/Q50/Q90(z) eğitim penceresinden; aralık = sigma20_t * sqrt(h) * Q(z)
+  kantiller: [0.10, 0.50, 0.90]
+  kapsama_hedefi: [0.70, 0.90]
+
+canli_model_secimi:
+  # Her ufuk için walk-forward Brier skoru en düşük model canlıda kullanılır.
+  # (Bu seçim geri test sonucuna dayandığından seçilen modelin raporlanan metrikleri hafif
+  # iyimserdir; rapor bunu belirtir.)
+  olcut: brier

@@ -7,3 +7,7 @@ holidays==0.110
 yfinance==1.8.0
 pyyaml==6.0.2
 psycopg[binary]==3.3.10
+scikit-learn==1.10.0
+xgboost==3.4.1
+scipy==1.18.1
+matplotlib==3.11.2
