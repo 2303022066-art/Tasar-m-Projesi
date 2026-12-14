@@ -1,0 +1,24 @@
+# Render Blueprint — API (FastAPI) ücretsiz web servisi, Frankfurt.
+# Gizli değerler (DATABASE_URL) depoda DEĞİL: Render panelinde girilir (sync: false).
+services:
+  - type: web
+    name: gram-altin-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL          # Neon "pooled" bağlantı dizesi, api_okuyucu rolüyle
+        sync: false
+      - key: TRUST_PROXY           # Render vekil sunucusu X-Forwarded-For'a istemci IP'sini ekler
+        value: "true"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: FORCE_HTTPS
+        value: "true"
+      - key: API_CORS_ORIGINS      # mobil uygulama CORS gerektirmez; boş bırakılır
+        value: ""
