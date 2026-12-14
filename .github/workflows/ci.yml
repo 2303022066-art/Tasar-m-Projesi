@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: openapi-spec-validator backend/openapi.yaml
+      - name: pytest (test bulunamazsa basarili sayilir)
+        run: |
+          set +e
+          pytest
+          code=$?
+          if [ "$code" -eq 5 ]; then
+            echo "Test bulunamadi (exit 5), basarili sayiliyor."
+            exit 0
+          fi
+          exit "$code"
+
+  schema:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16.16-alpine
+        env:
+          POSTGRES_DB: gram_altin
+          POSTGRES_USER: gram
+          POSTGRES_PASSWORD: ci_gecici  # pragma: allowlist secret (gecici CI konteyneri)
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gram -d gram_altin"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: gram
+      PGPASSWORD: ci_gecici  # pragma: allowlist secret (gecici CI konteyneri)
+      PGDATABASE: gram_altin
+    steps:
+      - uses: actions/checkout@v4
+      - name: postgresql-client kur
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Migrasyonlari uygula
+        run: |
+          shopt -s nullglob
+          files=(db/migrations/*.sql)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "Migrasyon dosyasi yok"; exit 1
+          fi
+          for f in $(printf '%s\n' "${files[@]}" | sort); do
+            echo "Uygulaniyor: $f"
+            psql -v ON_ERROR_STOP=1 -f "$f"
+          done
+      - name: Tablolari listele
+        run: psql -c '\dt'
+
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  flutter:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: mobile/pubspec.yaml var mi
+        id: check
+        run: |
+          if [ -f mobile/pubspec.yaml ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "mobile/pubspec.yaml yok, Flutter adimlari atlaniyor."
+          fi
+      - if: steps.check.outputs.exists == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.3"
+          cache: true
+      - if: steps.check.outputs.exists == 'true'
+        working-directory: mobile
+        run: flutter pub get
+      - if: steps.check.outputs.exists == 'true'
+        working-directory: mobile
+        run: flutter analyze
+      - if: steps.check.outputs.exists == 'true'
+        working-directory: mobile
+        run: flutter test

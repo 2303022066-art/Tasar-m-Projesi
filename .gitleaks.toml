@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Yalnizca bos sablon dosyasi"
+paths = ['''^\.env\.example$''']

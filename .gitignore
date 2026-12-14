@@ -1,0 +1,42 @@
+# Gizli bilgiler
+.env
+.env.*
+!.env.example
+*service-account*.json
+*firebase*.json
+google-services.json
+*.pem
+*.key
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Veri dokumleri (docs/*.csv izlenebilir kalir)
+data/
+dumps/
+*.dump
+*.sql.gz
+*.parquet
+
+# Model ciktilari ve onbellek
+ml/artifacts/
+.cache/
+
+# Flutter / Android
+mobile/build/
+mobile/.dart_tool/
+mobile/android/key.properties
+*.jks
+*.keystore
+
+# IDE ve isletim sistemi
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

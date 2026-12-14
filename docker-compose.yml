@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_DB: gram_altin
+      POSTGRES_USER: gram
+      # Yalnizca yerel gelistirme varsayilani; gercek ortamda kullanilmaz.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-yerel_gelistirme}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Migrasyonlar docker-entrypoint-initdb.d ile degil, acikca uygulanir.
+      - ./db/migrations:/migrations:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gram -d gram_altin"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Dockerfile Faz 4'te eklenecek.
+  api:
+    profiles: ["api"]
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://gram:${POSTGRES_PASSWORD:-yerel_gelistirme}@db:5432/gram_altin
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:

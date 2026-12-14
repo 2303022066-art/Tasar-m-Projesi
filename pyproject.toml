@@ -1,0 +1,11 @@
+# Yalnizca arac yapilandirmasi; paket tanimi icermez.
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+extend-exclude = [".venv", "mobile"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["ml/tests", "backend/tests"]
