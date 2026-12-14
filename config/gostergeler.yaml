@@ -18,7 +18,7 @@ gostergeler:
     birim: "TL"
     ek_gecikme_is_gunu: 0
     yedek: {kaynak: yfinance, kaynak_kodu: "USDTRY=X"}
-    not: "Faz 1'de EVDS belgesiyle doğrulanacak"
+    not: "TCMB gösterge (indikatif) alış kuru, ~15.30 TSİ. EVDS3: https://evds3.tcmb.gov.tr/igmevdsms-dis/ (anahtar 'key' başlığında). Gram türetmede kullanılır."
   - kod: EURTRY
     ad: "Euro / Türk Lirası"
     kaynak: evds
@@ -104,25 +104,25 @@ gostergeler:
     kaynak: gpr
     kaynak_kodu: "GPRD"
     birim: "endeks"
-    ek_gecikme_is_gunu: 1
+    ek_gecikme_is_gunu: 5
     yedek: null
-    not: "dosya adı ve sütunlar Faz 1'de doğrulanacak"
+    not: "Dosya her pazartesi güncellenir (data_gpr_daily_recent.dta, sütunlar DAY/GPRD/GPRD_THREAT/GPRD_ACT); canlıda en fazla ~5 iş günü bayat → geri testte de 5 iş günü gecikme. Son haftalar ön veridir, revize edilebilir."
   - kod: GPRD_THREAT
     ad: "Jeopolitik Risk – Tehdit (günlük)"
     kaynak: gpr
     kaynak_kodu: "GPRD_THREAT"
     birim: "endeks"
-    ek_gecikme_is_gunu: 1
+    ek_gecikme_is_gunu: 5
     yedek: null
-    not: "dosya adı ve sütunlar Faz 1'de doğrulanacak"
+    not: "Dosya her pazartesi güncellenir (data_gpr_daily_recent.dta, sütunlar DAY/GPRD/GPRD_THREAT/GPRD_ACT); canlıda en fazla ~5 iş günü bayat → geri testte de 5 iş günü gecikme. Son haftalar ön veridir, revize edilebilir."
   - kod: GPRD_ACT
     ad: "Jeopolitik Risk – Eylem (günlük)"
     kaynak: gpr
     kaynak_kodu: "GPRD_ACT"
     birim: "endeks"
-    ek_gecikme_is_gunu: 1
+    ek_gecikme_is_gunu: 5
     yedek: null
-    not: "dosya adı ve sütunlar Faz 1'de doğrulanacak"
+    not: "Dosya her pazartesi güncellenir (data_gpr_daily_recent.dta, sütunlar DAY/GPRD/GPRD_THREAT/GPRD_ACT); canlıda en fazla ~5 iş günü bayat → geri testte de 5 iş günü gecikme. Son haftalar ön veridir, revize edilebilir."
   - kod: HABER_DUYGU
     ad: "Günlük Haber Duygu Skoru"
     kaynak: turetilmis
@@ -132,9 +132,30 @@ gostergeler:
     yedek: null
     not: "published_at <= kesme zamanı olan haberlerin FinBERT duygu skorlarının (P(pos) - P(neg)) günlük ortalaması."
 
+# Yalnızca tutarlılık/yedek amaçlı seriler (model özelliği DEĞİL)
+  - kod: USDTRY_YF
+    ad: "USD/TRY (Yahoo Finance, gün sonu)"
+    kaynak: yfinance
+    kaynak_kodu: "USDTRY=X"
+    birim: "TL"
+    ek_gecikme_is_gunu: 0
+    yedek: null
+    model_ozelligi: false
+    not: "EVDS kuru eksikse gram türetmede yedek; EVDS ile günlük tutarlılık testi."
+  - kod: KULCE_ALTIN_AYLIK
+    ad: "Külçe altın satış fiyatı (TL/gr, aylık ortalama)"
+    kaynak: evds
+    kaynak_kodu: "TP.MK.KUL.YTL"
+    birim: "TL/gr"
+    ek_gecikme_is_gunu: 0
+    yedek: null
+    model_ozelligi: false
+    not: "Aylık seri; türetilmiş gram serisinin bağımsız tutarlılık kontrolü (prim dahil). Kod Faz 1'de EVDS serieList ile doğrulanacak."
+
 # Şema ürün bağımsızdır; yeni ürünler yalnızca buraya eklenir. Bu dönemde yalnızca XAUTRY uygulanmıştır.
 urunler:
   - kod: XAUTRY
     ad: "Gram Altın (TL)"
     formul: "(ONS_USD * USDTRY) / 31.1035"
     aktif: true
+

@@ -43,6 +43,8 @@ BEKLENEN_GOSTERGELER = {
     "GPRD_THREAT",
     "GPRD_ACT",
     "HABER_DUYGU",
+    "USDTRY_YF",
+    "KULCE_ALTIN_AYLIK",
 }
 
 
