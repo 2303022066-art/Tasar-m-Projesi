@@ -1,0 +1,290 @@
+{
+  "surum": "v1",
+  "tohum": 42,
+  "ufuklar": {
+    "1": {
+      "h": 1,
+      "test_baslangic": "2018-01-26",
+      "test_bitis": "2026-12-10",
+      "katman_sayisi": 103,
+      "test_yukari_orani": 0.5647331786542923,
+      "metrikler": {
+        "lojistik": {
+          "isabet": 0.5573085846867749,
+          "mcc": 0.08172768425366345,
+          "brier": 0.2567529193544714,
+          "n": 2155
+        },
+        "xgboost": {
+          "isabet": 0.551276102088167,
+          "mcc": 0.06403103277550432,
+          "brier": 0.2535582482814789,
+          "n": 2155
+        },
+        "her_gun_yukselir": {
+          "isabet": 0.5647331786542923,
+          "mcc": 0.0,
+          "brier": 0.24717525646616542,
+          "n": 2155
+        },
+        "dunku_yon_surer": {
+          "isabet": 0.4974477958236659,
+          "mcc": -0.02236364640803717,
+          "brier": 0.25080952847185195,
+          "n": 2155
+        }
+      },
+      "en_iyi_saf_model": "her_gun_yukselir",
+      "anlamlilik": {
+        "lojistik": {
+          "karar_p": 0.7299282253209347,
+          "b_model_dogru_saf_yanlis": 377,
+          "c_model_yanlis_saf_dogru": 393,
+          "p": 0.7299282253209347
+        },
+        "xgboost": {
+          "karar_p": 0.8677339807017503,
+          "b_model_dogru_saf_yanlis": 347,
+          "c_model_yanlis_saf_dogru": 376,
+          "p": 0.8677339807017503
+        }
+      },
+      "saf_modeli_gecti": {
+        "lojistik": false,
+        "xgboost": false
+      },
+      "canli_model": "xgboost",
+      "canli_model_saf_modeli_gecti": false,
+      "aralik_kapsama": 0.7916473317865429,
+      "aralik_kapsama_hedefi": [
+        0.7,
+        0.9
+      ],
+      "yillik_isabet": {
+        "2018": {
+          "lojistik": 0.557,
+          "xgboost": 0.5482,
+          "her_gun_yukselir": 0.4868,
+          "dunku_yon_surer": 0.5132
+        },
+        "2019": {
+          "lojistik": 0.5615,
+          "xgboost": 0.541,
+          "her_gun_yukselir": 0.5328,
+          "dunku_yon_surer": 0.4959
+        },
+        "2020": {
+          "lojistik": 0.5806,
+          "xgboost": 0.576,
+          "her_gun_yukselir": 0.5899,
+          "dunku_yon_surer": 0.4562
+        },
+        "2021": {
+          "lojistik": 0.5897,
+          "xgboost": 0.5427,
+          "her_gun_yukselir": 0.5513,
+          "dunku_yon_surer": 0.5214
+        },
+        "2022": {
+          "lojistik": 0.5425,
+          "xgboost": 0.5344,
+          "her_gun_yukselir": 0.5709,
+          "dunku_yon_surer": 0.4818
+        },
+        "2023": {
+          "lojistik": 0.4704,
+          "xgboost": 0.5178,
+          "her_gun_yukselir": 0.5771,
+          "dunku_yon_surer": 0.5494
+        },
+        "2024": {
+          "lojistik": 0.58,
+          "xgboost": 0.6,
+          "her_gun_yukselir": 0.608,
+          "dunku_yon_surer": 0.52
+        },
+        "2025": {
+          "lojistik": 0.6096,
+          "xgboost": 0.5857,
+          "her_gun_yukselir": 0.6135,
+          "dunku_yon_surer": 0.4701
+        },
+        "2026": {
+          "lojistik": 0.5281,
+          "xgboost": 0.5152,
+          "her_gun_yukselir": 0.5455,
+          "dunku_yon_surer": 0.4632
+        }
+      }
+    },
+    "5": {
+      "h": 5,
+      "test_baslangic": "2018-01-26",
+      "test_bitis": "2026-12-04",
+      "katman_sayisi": 103,
+      "test_yukari_orani": 0.6248256624825662,
+      "metrikler": {
+        "lojistik": {
+          "isabet": 0.5815899581589958,
+          "mcc": 0.025299928368481262,
+          "brier": 0.2569798753878986,
+          "n": 2151
+        },
+        "xgboost": {
+          "isabet": 0.5843793584379359,
+          "mcc": 0.04375352356345425,
+          "brier": 0.25445640087127686,
+          "n": 2151
+        },
+        "her_gun_yukselir": {
+          "isabet": 0.6248256624825662,
+          "mcc": 0.0,
+          "brier": 0.23671590886774407,
+          "n": 2151
+        },
+        "dunku_yon_surer": {
+          "isabet": 0.5262668526266853,
+          "mcc": 0.02098842300449154,
+          "brier": 0.2508753296750578,
+          "n": 2151
+        }
+      },
+      "en_iyi_saf_model": "her_gun_yukselir",
+      "anlamlilik": {
+        "lojistik": {
+          "karar_p": 0.9960202722887767,
+          "alt_ornekler": {
+            "kaydirma_0": {
+              "b_model_dogru_saf_yanlis": 31,
+              "c_model_yanlis_saf_dogru": 54,
+              "p": 0.9955818970619528
+            },
+            "kaydirma_1": {
+              "b_model_dogru_saf_yanlis": 42,
+              "c_model_yanlis_saf_dogru": 51,
+              "p": 0.850134151551485
+            },
+            "kaydirma_2": {
+              "b_model_dogru_saf_yanlis": 36,
+              "c_model_yanlis_saf_dogru": 61,
+              "p": 0.9960202722887767
+            },
+            "kaydirma_3": {
+              "b_model_dogru_saf_yanlis": 34,
+              "c_model_yanlis_saf_dogru": 54,
+              "p": 0.9876885842091044
+            },
+            "kaydirma_4": {
+              "b_model_dogru_saf_yanlis": 40,
+              "c_model_yanlis_saf_dogru": 56,
+              "p": 0.9589034657215283
+            }
+          }
+        },
+        "xgboost": {
+          "karar_p": 0.9989834152343454,
+          "alt_ornekler": {
+            "kaydirma_0": {
+              "b_model_dogru_saf_yanlis": 46,
+              "c_model_yanlis_saf_dogru": 63,
+              "p": 0.9578892125516499
+            },
+            "kaydirma_1": {
+              "b_model_dogru_saf_yanlis": 42,
+              "c_model_yanlis_saf_dogru": 58,
+              "p": 0.9556869599429662
+            },
+            "kaydirma_2": {
+              "b_model_dogru_saf_yanlis": 33,
+              "c_model_yanlis_saf_dogru": 57,
+              "p": 0.9959770359333875
+            },
+            "kaydirma_3": {
+              "b_model_dogru_saf_yanlis": 48,
+              "c_model_yanlis_saf_dogru": 47,
+              "p": 0.4999999999999997
+            },
+            "kaydirma_4": {
+              "b_model_dogru_saf_yanlis": 39,
+              "c_model_yanlis_saf_dogru": 70,
+              "p": 0.9989834152343454
+            }
+          }
+        }
+      },
+      "saf_modeli_gecti": {
+        "lojistik": false,
+        "xgboost": false
+      },
+      "canli_model": "xgboost",
+      "canli_model_saf_modeli_gecti": false,
+      "aralik_kapsama": 0.7577870757787076,
+      "aralik_kapsama_hedefi": [
+        0.7,
+        0.9
+      ],
+      "yillik_isabet": {
+        "2018": {
+          "lojistik": 0.6009,
+          "xgboost": 0.5614,
+          "her_gun_yukselir": 0.5614,
+          "dunku_yon_surer": 0.5263
+        },
+        "2019": {
+          "lojistik": 0.5984,
+          "xgboost": 0.6066,
+          "her_gun_yukselir": 0.623,
+          "dunku_yon_surer": 0.5287
+        },
+        "2020": {
+          "lojistik": 0.5853,
+          "xgboost": 0.576,
+          "her_gun_yukselir": 0.6129,
+          "dunku_yon_surer": 0.5069
+        },
+        "2021": {
+          "lojistik": 0.5,
+          "xgboost": 0.5641,
+          "her_gun_yukselir": 0.6325,
+          "dunku_yon_surer": 0.5342
+        },
+        "2022": {
+          "lojistik": 0.5061,
+          "xgboost": 0.5425,
+          "her_gun_yukselir": 0.6113,
+          "dunku_yon_surer": 0.5223
+        },
+        "2023": {
+          "lojistik": 0.5375,
+          "xgboost": 0.4941,
+          "her_gun_yukselir": 0.6206,
+          "dunku_yon_surer": 0.5455
+        },
+        "2024": {
+          "lojistik": 0.664,
+          "xgboost": 0.668,
+          "her_gun_yukselir": 0.68,
+          "dunku_yon_surer": 0.528
+        },
+        "2025": {
+          "lojistik": 0.7171,
+          "xgboost": 0.7291,
+          "her_gun_yukselir": 0.7371,
+          "dunku_yon_surer": 0.5219
+        },
+        "2026": {
+          "lojistik": 0.5154,
+          "xgboost": 0.5066,
+          "her_gun_yukselir": 0.5286,
+          "dunku_yon_surer": 0.5198
+        }
+      }
+    }
+  },
+  "veri": {
+    "satir": 2906,
+    "ozellik_sayisi": 90,
+    "ilk_tarih": "2015-01-30",
+    "son_tarih": "2026-12-11"
+  }
+}
