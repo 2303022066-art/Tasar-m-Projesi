@@ -17,8 +17,17 @@ from ml.common.ayarlar import ortam
 
 
 def baglan(autocommit: bool = False) -> psycopg.Connection:
-    """DATABASE_URL ile bağlanır (Neon'da pooler olmayan uç nokta önerilir)."""
-    return psycopg.connect(ortam("DATABASE_URL"), autocommit=autocommit, connect_timeout=30)
+    """DATABASE_URL ile bağlanır (Neon'da pooler olmayan uç nokta önerilir).
+
+    Geçersiz bağlantı dizesinde psycopg hatası dizeyi (parola dahil) mesajına koyar; bu yüzden
+    hata mesajı burada bilinçli olarak gizlenir.
+    """
+    try:
+        return psycopg.connect(ortam("DATABASE_URL"), autocommit=autocommit, connect_timeout=30)
+    except psycopg.ProgrammingError:
+        raise RuntimeError(
+            "DATABASE_URL biçimi geçersiz (değer güvenlik için gösterilmez)"
+        ) from None
 
 
 @dataclass(frozen=True)

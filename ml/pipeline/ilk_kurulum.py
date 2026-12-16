@@ -44,7 +44,9 @@ def main() -> None:
     )
     a = ap.parse_args()
 
-    env = dict(os.environ, DATABASE_URL=ortam(a.hedef_degisken), PYTHONIOENCODING="utf-8")
+    # Şema/DDL ve toplu yükleme için Neon'un pooler'sız (doğrudan) uç noktası kullanılır.
+    hedef = ortam(a.hedef_degisken).strip().strip("<>").replace("-pooler.", ".", 1)
+    env = dict(os.environ, DATABASE_URL=hedef, PYTHONIOENCODING="utf-8")
     for no, adim in enumerate(ADIMLAR, start=1):
         if no < a.baslangic_adimi:
             continue
