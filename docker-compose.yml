@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16.16-alpine
+    image: postgres:18.7-alpine
     environment:
       POSTGRES_DB: gram_altin
       POSTGRES_USER: gram
@@ -9,7 +9,9 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # PG18 imajı veriyi /var/lib/postgresql/18/docker altında tutar; birim üst dizine bağlanır.
+      # (Eski PG16 verisi "pgdata" biriminde kalır, bu birimle karışmaz.)
+      - pgdata18:/var/lib/postgresql
       # Migrasyonlar docker-entrypoint-initdb.d ile degil, acikca uygulanir.
       - ./db/migrations:/migrations:ro
     healthcheck:
@@ -31,4 +33,4 @@ services:
       - "8000:8000"
 
 volumes:
-  pgdata:
+  pgdata18:

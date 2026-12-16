@@ -82,7 +82,7 @@ Kontroller: `ruff check .`, `ruff format --check .`, `pytest`.
 Gerekçe: Hat 30 dakikada bir ve her gün yazıyor, ama kimse elle müdahale etmeyecek. Supabase'in elle geri açma gerektiren duraklatması bu kullanım için risk. Neon kendiliğinden uyanıyor. Tahmini kullanım (< 200 MB veri, 0,25 CU) sınırların çok altında.
 
 Notlar:
-- Neon projesi **PostgreSQL 16** ile açılmalıdır. Yeni projelerde varsayılan 18'dir; ama yerel `docker-compose` ve CI 16 kullanıyor. Şema `UNIQUE NULLS NOT DISTINCT` kullandığı için en az PG15 gerekir.
+- Neon projesi **PostgreSQL 18.7** ile çalışıyor (yeni projelerde varsayılan). Yerel `docker-compose` ve CI da aynı sürümü (`postgres:18.7-alpine`) kullanır. Şema `UNIQUE NULLS NOT DISTINCT` kullandığı için en az PG15 gerekir.
 - API, bağlantı dizesinde `-pooler` uç noktasını kullanır. Migration'lar doğrudan (pooler olmayan) uç noktadan uygulanır.
 - Uyuyan veri tabanının ilk sorgusu birkaç yüz ms gecikir. API'nin P95 ölçümü ısınmış sunucuda yapılır.
 
