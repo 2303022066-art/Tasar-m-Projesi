@@ -44,27 +44,27 @@ nitelikli alt türlerin hepsi iki ufukta da yon_orani'nin 0,5'in aynı tarafınd
 
 | ust_tur | tur_kod | n | yon_h1 | fazla_h1 | medyan_h1 | yon_h5 | fazla_h5 | medyan_h5 | karar |
 |---|---|---|---|---|---|---|---|---|---|
-| abd_makro | abd_makro_beklenti_alti | 115 | 0.583 | 0.034 | 0.002 | 0.632 | 0.023 | 0.008 | tutarsiz |
+| abd_makro | abd_makro_beklenti_alti | 115 | 0.583 | 0.034 | 0.002 | 0.626 | 0.018 | 0.007 | tutarsiz |
 | abd_makro | abd_makro_beklenti_ustu | 133 | 0.549 | 0.000 | 0.001 | 0.586 | -0.022 | 0.005 | tutarsiz |
-| para_politikasi_sabit | fed_faiz_sabit | 64 | 0.547 | -0.002 | 0.001 | 0.641 | 0.032 | 0.006 | tutarsiz |
-| para_politikasi_sabit | tcmb_faiz_sabit | 66 | 0.636 | 0.088 | 0.002 | 0.677 | 0.068 | 0.010 | tutarsiz |
+| para_politikasi_sabit | fed_faiz_sabit | 64 | 0.547 | -0.002 | 0.001 | 0.641 | 0.033 | 0.006 | tutarsiz |
+| para_politikasi_sabit | tcmb_faiz_sabit | 66 | 0.636 | 0.088 | 0.002 | 0.677 | 0.069 | 0.010 | tutarsiz |
 | parasal_gevseme | fed_faiz_indirimi | 11 | 0.727 | 0.179 | 0.007 | 0.727 | 0.119 | 0.015 | tutarsiz |
 | parasal_gevseme | tcmb_faiz_indirimi | 36 | 0.528 | -0.021 | 0.001 | 0.694 | 0.086 | 0.009 | tutarsiz |
-| parasal_sikilasma | fed_faiz_artirimi | 22 | 0.500 | -0.049 | 0.000 | 0.667 | 0.058 | 0.006 | tutarsiz |
+| parasal_sikilasma | fed_faiz_artirimi | 22 | 0.500 | -0.049 | 0.000 | 0.667 | 0.059 | 0.006 | tutarsiz |
 | parasal_sikilasma | tcmb_faiz_artirimi | 24 | 0.375 | -0.174 | -0.006 | 0.583 | -0.025 | 0.006 | tutarsiz |
 | risk_istahi_azalma | etkili_kisi_risk_uyarisi | 0 |  |  |  |  |  |  | tutarsiz |
-| risk_istahi_azalma | finansal_stres | 55 | 0.537 | -0.012 | 0.001 | 0.537 | -0.071 | 0.001 | tutarsiz |
-| risk_istahi_azalma | jeopolitik_eylem | 101 | 0.584 | 0.035 | 0.002 | 0.673 | 0.065 | 0.008 | tutarsiz |
-| risk_istahi_azalma | jeopolitik_tehdit | 118 | 0.542 | -0.006 | 0.001 | 0.619 | 0.010 | 0.006 | tutarsiz |
+| risk_istahi_azalma | finansal_stres | 55 | 0.527 | -0.021 | 0.000 | 0.537 | -0.071 | 0.001 | tutarsiz |
+| risk_istahi_azalma | jeopolitik_eylem | 101 | 0.584 | 0.036 | 0.002 | 0.673 | 0.065 | 0.008 | tutarsiz |
+| risk_istahi_azalma | jeopolitik_tehdit | 118 | 0.542 | -0.006 | 0.001 | 0.619 | 0.011 | 0.006 | tutarsiz |
 | risk_istahi_azalma | ticaret_tarife_gerilimi | 120 | 0.558 | 0.010 | 0.001 | 0.600 | -0.008 | 0.007 | tutarsiz |
 
 | ust_tur | karar | mevcut_birlestirme | oneri |
 |---|---|---|---|
 | abd_makro | tutarsiz | False | KAPALI |
-| para_politikasi_sabit | tutarsiz | True | KAPALI |
-| parasal_gevseme | tutarsiz | True | KAPALI |
-| parasal_sikilasma | tutarsiz | True | KAPALI |
-| risk_istahi_azalma | tutarsiz | True | KAPALI |
+| para_politikasi_sabit | tutarsiz | False | KAPALI |
+| parasal_gevseme | tutarsiz | False | KAPALI |
+| parasal_sikilasma | tutarsiz | False | KAPALI |
+| risk_istahi_azalma | tutarsiz | False | KAPALI |
 
 ## Üretim kuralları ve zaman varsayımları
 
