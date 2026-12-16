@@ -365,9 +365,14 @@ def test_cors_ve_https_basliklari():
         assert "max-age" in r.headers["strict-transport-security"]
         r = c.get("/health", headers={"Origin": "https://kotu.test"})
         assert "access-control-allow-origin" not in r.headers
-        r = c.get("/health?a=1", headers={"X-Forwarded-Proto": "http"}, follow_redirects=False)
+        r = c.get("/fiyat?gun=3", headers={"X-Forwarded-Proto": "http"}, follow_redirects=False)
         assert r.status_code == 308 and r.headers["location"].startswith("https://")
-        assert r.headers["location"].endswith("/health?a=1")
+        assert r.headers["location"].endswith("/fiyat?gun=3")
+        assert "strict-transport-security" in r.headers
+        # /health yönlendirilmez: barındırıcının düz HTTP sağlık kontrolü 308 alırsa
+        # servis sağlıksız sayılır (Render dağıtımları bu yüzden zaman aşımına düşüyordu).
+        r = c.get("/health", headers={"X-Forwarded-Proto": "http"}, follow_redirects=False)
+        assert r.status_code != 308
         assert "strict-transport-security" in r.headers
     with istemci_olustur(_ist(), KayanPencere(limit=1000)) as c:
         r = c.get("/health", headers={"X-Forwarded-Proto": "http", "Origin": "https://ornek.test"})

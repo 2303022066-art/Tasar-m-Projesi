@@ -91,7 +91,11 @@ def create_app(
 
         @app.middleware("http")
         async def https_zorla(request: Request, call_next):
-            if request.headers.get("x-forwarded-proto", "").lower() == "http":
+            # /health muaf: barındırıcının iç sağlık kontrolü düz HTTP ile gelir; yönlendirme
+            # alırsa servisi sağlıksız sayar (Render dağıtımı 15 dk sonra iptal ediyordu).
+            if request.url.path != "/health" and (
+                request.headers.get("x-forwarded-proto", "").lower() == "http"
+            ):
                 yanit = RedirectResponse(str(request.url.replace(scheme="https")), status_code=308)
             else:
                 yanit = await call_next(request)
