@@ -1,0 +1,5 @@
+{"ogeler":[
+{"id":9001,"kaynak":"ornek-kaynak","baslik":"Fed faizi 25 baz puan indirdi","ozet":"Özet metni","url":"https://example.com/haber/1","yayin_zamani":"2026-12-10T19:05:00Z","duygu_skoru":0.62,"duygu_etiketi":"pozitif","aktor":{"kod":"fed","ad":"ABD Merkez Bankası (Fed)","kategori":"kurum"},"olay_turu":{"kod":"fed_faiz_indirimi","ad":"Fed Faiz İndirimi","ust_tur":"para_politikasi_gevsek","eylem_yonu":"indirim"},"olay_id":274,"etki_yorumu":"Fed Faiz İndirimi: Geçmiş Fed faiz indirimlerinde gram altın, ons altın fiyatı kanalı üzerinden etkilenmiştir (yön: yukarı).","onemli":true},
+{"id":9002,"kaynak":"ornek-kaynak","baslik":"Genel piyasa haberi","ozet":null,"url":"https://example.com/haber/2","yayin_zamani":"2026-12-10T10:00:00Z","duygu_skoru":-0.3,"duygu_etiketi":"negatif","aktor":null,"olay_turu":null,"olay_id":null,"etki_yorumu":null,"onemli":false},
+{"id":9003,"kaynak":"ornek-kaynak","baslik":"Nötr haber","ozet":null,"url":null,"yayin_zamani":"2026-12-09T10:00:00Z","duygu_skoru":0.0,"duygu_etiketi":"notr","aktor":null,"olay_turu":null,"olay_id":null,"etki_yorumu":null,"onemli":false}
+]}
