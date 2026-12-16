@@ -1,0 +1,53 @@
+name: Günlük hat
+
+# TSİ 05.30 (UTC 02.30). Zamanlanmış çalışmalar gecikebilir; tahmin 09.00'dan önce yayımlanmalı.
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gunluk-hat
+  cancel-in-progress: false
+
+jobs:
+  gunluk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TCMB_EVDS_API_KEY: ${{ secrets.TCMB_EVDS_API_KEY }}
+      FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+      PYTHONIOENCODING: utf-8
+    steps:
+      - name: Gizli bilgiler tanımlı mı
+        id: kontrol
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "hazir=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::DATABASE_URL secret tanımlı değil; hat atlandı (README → GitHub Secrets)."
+          else
+            echo "hazir=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.kontrol.outputs.hazir == 'true'
+        uses: actions/checkout@v4
+      - if: steps.kontrol.outputs.hazir == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-ml.txt
+      - if: steps.kontrol.outputs.hazir == 'true'
+        run: pip install -r requirements-ml.txt
+      - name: Veri çekme + tahmin + gerçekleşen getiri
+        if: steps.kontrol.outputs.hazir == 'true'
+        run: python -m ml.pipeline.daily_run
+      - name: Piyasa kaynaklı olay kataloğunu güncelle (GPR/TPU/stres/makro)
+        if: steps.kontrol.outputs.hazir == 'true'
+        continue-on-error: true   # katalog güncellemesi tahmini düşürmez
+        run: |
+          python -m ml.events.seed_catalog
+          python -m ml.events.olay_isle --hepsi --kuru
