@@ -6,9 +6,12 @@ services:
     runtime: docker
     plan: free
     region: frankfurt
-    rootDir: backend
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
+    # Yollar depo köküne göredir (rootDir kullanılmaz → belirsizlik yok).
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    buildFilter:                 # yalnızca API dosyaları değişince yeniden dağıt
+      paths:
+        - backend/**
     healthCheckPath: /health
     autoDeploy: true
     envVars:
