@@ -8,10 +8,11 @@ import logging
 from datetime import date, timedelta
 
 import pandas as pd
+import requests
 
 from ml.common.ayarlar import gostergeler, ortam
 from ml.common.db import GostergeSatiri, baglan, gosterge_yaz, son_tarih
-from ml.common.durum import YEDEK, KaynakDurumu, gunluk_ayarla
+from ml.common.durum import ATLANDI, YEDEK, KaynakDurumu, gunluk_ayarla
 from ml.common.http import oturum
 
 log = logging.getLogger("gram_altin.fred")
@@ -20,6 +21,10 @@ KAYNAK = "fred"
 VARSAYILAN_BASLANGIC = date(2015, 1, 1)
 API_URL = "https://api.stlouisfed.org/fred/series/observations"
 CSV_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv"
+# (bağlantı, okuma) saniye. fredgraph.csv bulut (GitHub Actions) adreslerinden yanıt
+# vermeyebiliyor; uzun bekleme + çok deneme 30 dk'lık iş sınırını dolduruyordu.
+ZAMAN_ASIMI = (10, 40)
+DENEME = 2
 
 
 def fred_tanimlari() -> dict[str, str]:
@@ -57,42 +62,53 @@ def csv_satirlari(kod: str, metin: str, seri_id: str | None = None) -> list[Gost
 
 def cek(conn, baslangic: date, bitis: date, durum: KaynakDurumu) -> int:
     anahtar = ortam("FRED_API_KEY", zorunlu=False)
-    http = oturum()
+    http = oturum(deneme=DENEME)
     toplam = 0
+    erisilemez = False
     for kod, seri_id in fred_tanimlari().items():
+        if erisilemez:
+            # Sunucu bir seride yanıt vermediyse kalanları denemek yalnızca zaman yakar.
+            durum.isaretle(kod, ATLANDI, "FRED erişilemedi (önceki seri zaman aşımı)")
+            continue
         with durum.kaynak(kod):
-            if anahtar:
-                r = http.get(
-                    API_URL,
-                    params={
-                        "series_id": seri_id,
-                        "api_key": anahtar,
-                        "file_type": "json",
-                        "observation_start": baslangic.isoformat(),
-                        "observation_end": bitis.isoformat(),
-                    },
-                    timeout=60,
-                )
-                if r.status_code != 200:  # URL (anahtar içerir) günlüğe yazılmaz
-                    raise RuntimeError(f"FRED API HTTP {r.status_code}")
-                satirlar = json_satirlari(kod, r.json())
-            else:
-                r = http.get(
-                    CSV_URL,
-                    params={
-                        "id": seri_id,
-                        "cosd": baslangic.isoformat(),
-                        "coed": bitis.isoformat(),
-                    },
-                    timeout=60,
-                )
-                r.raise_for_status()
-                satirlar = csv_satirlari(kod, r.text, seri_id)
-                satirlar = [s for s in satirlar if baslangic <= s.tarih <= bitis]
-                durum.isaretle(kod, YEDEK, "anahtarsız CSV")
-            toplam += gosterge_yaz(conn, satirlar)
-            log.info("%s: %d satır işlendi", kod, len(satirlar))
+            try:
+                toplam += _seri_cek(conn, http, anahtar, kod, seri_id, baslangic, bitis, durum)
+            except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e:
+                erisilemez = True
+                # requests mesajı URL'yi (API anahtarı dahil) içerir: herkese açık loga yazılmaz.
+                raise RuntimeError(f"FRED erişilemedi ({type(e).__name__})") from None
     return toplam
+
+
+def _seri_cek(conn, http, anahtar, kod, seri_id, baslangic, bitis, durum) -> int:
+    if anahtar:
+        r = http.get(
+            API_URL,
+            params={
+                "series_id": seri_id,
+                "api_key": anahtar,
+                "file_type": "json",
+                "observation_start": baslangic.isoformat(),
+                "observation_end": bitis.isoformat(),
+            },
+            timeout=ZAMAN_ASIMI,
+        )
+        if r.status_code != 200:  # URL (anahtar içerir) günlüğe yazılmaz
+            raise RuntimeError(f"FRED API HTTP {r.status_code}")
+        satirlar = json_satirlari(kod, r.json())
+    else:
+        r = http.get(
+            CSV_URL,
+            params={"id": seri_id, "cosd": baslangic.isoformat(), "coed": bitis.isoformat()},
+            timeout=ZAMAN_ASIMI,
+        )
+        r.raise_for_status()
+        satirlar = csv_satirlari(kod, r.text, seri_id)
+        satirlar = [s for s in satirlar if baslangic <= s.tarih <= bitis]
+        durum.isaretle(kod, YEDEK, "anahtarsız CSV")
+    n = gosterge_yaz(conn, satirlar)
+    log.info("%s: %d satır işlendi", kod, len(satirlar))
+    return n
 
 
 def varsayilan_baslangic(conn, kodlar=None) -> date:

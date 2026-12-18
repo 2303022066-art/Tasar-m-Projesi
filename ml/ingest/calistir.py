@@ -18,7 +18,9 @@ from ml.common.durum import ATLANDI, KaynakDurumu, gunluk_ayarla
 
 log = logging.getLogger("gram_altin.calistir")
 
-MODULLER = ("market", "fred", "gpr", "tcmb_evds", "gram")
+# Sıra: gram ve tahmin için şart olanlar önce (ons + kur → gram); yavaş/kırılgan
+# dış kaynaklar (FRED, GPR) sonra. Böylece onların gecikmesi iş sınırını doldurmaz.
+MODULLER = ("market", "tcmb_evds", "gram", "fred", "gpr")
 VARSAYILAN_BASLANGIC = date(2015, 1, 1)
 
 

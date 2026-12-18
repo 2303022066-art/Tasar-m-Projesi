@@ -78,3 +78,32 @@ def test_ziplama_tespiti():
     s = pd.Series([10.0, 10.1, 20.0], index=pd.date_range("2024-01-01", periods=3))
     z = market.ziplamalar(market.kapanis_satirlari("USDTRY_YF", s))
     assert len(z) == 1 and z[0][0] == date(2024, 1, 3)
+
+
+def test_fred_zaman_asiminda_kalan_seriler_atlanir_ve_anahtar_sizmaz(monkeypatch):
+    import requests
+
+    from ml.common.durum import ATLANDI, KaynakDurumu
+    from ml.ingest import fred
+
+    gizli = "GIZLI_FRED_ANAHTARI_123"
+    cagri = []
+
+    class SahteOturum:
+        def get(self, url, params=None, timeout=None):
+            cagri.append(timeout)
+            raise requests.exceptions.ConnectionError(
+                f"Max retries exceeded with url: /fred/series/observations?api_key={gizli}"
+            )
+
+    monkeypatch.setattr(fred, "oturum", lambda **_: SahteOturum())
+    monkeypatch.setattr(fred, "ortam", lambda *a, **k: gizli)
+    durum = KaynakDurumu()
+    n = fred.cek(None, date(2026, 12, 1), date(2026, 12, 10), durum)
+
+    kodlar = list(fred.fred_tanimlari())
+    assert n == 0
+    assert len(cagri) == 1  # ilk seri yanıt vermeyince kalanlar denenmez
+    assert cagri[0] == fred.ZAMAN_ASIMI
+    assert all(durum.durumlar[k] == ATLANDI for k in kodlar)
+    assert not any(gizli in m for m in durum.hatalar.values())

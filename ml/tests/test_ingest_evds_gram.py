@@ -78,7 +78,7 @@ def test_url_ve_baslik_anahtar_ayrimi(monkeypatch):
             cagrilar.append((url, headers))
             return Yanit()
 
-    monkeypatch.setattr(tcmb_evds, "oturum", lambda: Oturum())
+    monkeypatch.setattr(tcmb_evds, "oturum", lambda **_: Oturum())
     monkeypatch.setattr(tcmb_evds, "gosterge_yaz", lambda conn, satirlar: len(list(satirlar)))
     from ml.common.durum import KaynakDurumu
 

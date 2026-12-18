@@ -53,7 +53,7 @@ def cerceve_satirlari(
 
 def cek(conn, baslangic: date, bitis: date, durum: KaynakDurumu) -> int:
     with durum.kaynak("GPR"):
-        r = oturum().get(URL, timeout=120)
+        r = oturum(deneme=2).get(URL, timeout=(10, 120))
         r.raise_for_status()
         df = pd.read_stata(io.BytesIO(r.content))
         satirlar = cerceve_satirlari(df, baslangic, bitis)

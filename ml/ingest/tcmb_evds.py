@@ -126,7 +126,8 @@ def ayristir(govde: Any, seri_kodlari: list[str]) -> dict[str, list[tuple[date, 
 
 
 def _istek(oturum_, url: str, anahtar: str) -> Any:
-    yanit = oturum_.get(url, headers={"key": anahtar}, timeout=60)
+    # (bağlantı, okuma) sn; az deneme: erişilemezse hat iş sınırını doldurmadan sürer
+    yanit = oturum_.get(url, headers={"key": anahtar}, timeout=(10, 60))
     yanit.raise_for_status()
     try:
         return yanit.json()
@@ -145,7 +146,7 @@ def cek(conn, baslangic: date, bitis: date, durum: KaynakDurumu) -> int:
         gunluk = {k: v for k, v in seriler.items() if k not in AYLIK_KODLAR}
         aylik = {k: v for k, v in seriler.items() if k in AYLIK_KODLAR}
         ters = {v: k for k, v in seriler.items()}
-        s = oturum()
+        s = oturum(deneme=2)
         satirlar: list[GostergeSatiri] = []
 
         def topla(govde, kodlar: list[str]) -> None:
