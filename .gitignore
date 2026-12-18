@@ -16,7 +16,7 @@ __pycache__/
 .ruff_cache/
 
 # Veri dokumleri (docs/*.csv izlenebilir kalir)
-data/
+/data/
 dumps/
 *.dump
 *.sql.gz

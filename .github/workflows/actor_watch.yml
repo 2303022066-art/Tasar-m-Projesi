@@ -59,7 +59,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .cache/hf
-          key: finbert-prosusai-v1
+          key: ${{ runner.os }}-finbert-v1
       - name: Tarama
         if: steps.kontrol.outputs.hazir == 'true'
         run: |
