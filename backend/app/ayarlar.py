@@ -34,6 +34,9 @@ class Ayarlar:
     trust_proxy: bool = False
     trust_proxy_hops: int = 1
     force_https: bool = False
+    # Önündeki vekilin üzerine yazdığı istemci IP başlığı (ör. Cloudflare: cf-connecting-ip).
+    # Yalnızca TRUST_PROXY açıkken ve vekil bu başlığı her istekte kendisi koyuyorsa kullanılır.
+    ip_basligi: str = ""
 
     @classmethod
     def ortamdan(cls) -> "Ayarlar":
@@ -49,4 +52,5 @@ class Ayarlar:
             trust_proxy=_bool("TRUST_PROXY"),
             trust_proxy_hops=hops,
             force_https=_bool("FORCE_HTTPS"),
+            ip_basligi=os.environ.get("CLIENT_IP_HEADER", "").strip().lower(),
         )

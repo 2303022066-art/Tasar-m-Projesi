@@ -19,6 +19,8 @@ services:
         sync: false
       - key: TRUST_PROXY           # Render vekil sunucusu X-Forwarded-For'a istemci IP'sini ekler
         value: "true"
+      - key: CLIENT_IP_HEADER
+        value: "cf-connecting-ip"
       - key: TRUST_PROXY_HOPS
         value: "1"
       - key: FORCE_HTTPS

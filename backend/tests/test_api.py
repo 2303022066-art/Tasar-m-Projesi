@@ -334,9 +334,23 @@ def test_xff_guvenilirse_son_girdi_sayilir():
         assert c.get("/health", headers={"X-Forwarded-For": "6.6.6.0, 5.5.5.5"}).status_code != 429
 
 
-def _istek(xff: str | None, host="10.0.0.1") -> Request:
+def _istek(xff: str | None, host="10.0.0.1", cf: str | None = None) -> Request:
     basliklar = [(b"x-forwarded-for", xff.encode())] if xff is not None else []
+    if cf is not None:
+        basliklar.append((b"cf-connecting-ip", cf.encode()))
     return Request({"type": "http", "headers": basliklar, "client": (host, 1234)})
+
+
+def test_istemci_ip_basligi_cloudflare():
+    # Cloudflare arkasında: sağdaki XFF girdisi değişen çıkış IP'si; doğru kimlik CF başlığı
+    ist = _istek("9.9.9.9, 172.64.0.1", cf="1.2.3.4")
+    assert istemci_ip(ist, True, ip_basligi="cf-connecting-ip") == "1.2.3.4"
+    # Başlık ayarı yoksa eski davranış (sağdaki XFF girdisi)
+    assert istemci_ip(ist, True) == "172.64.0.1"
+    # TRUST_PROXY kapalıyken başlık yok sayılır (doğrudan erişimde sahtelenebilir)
+    assert istemci_ip(ist, False, ip_basligi="cf-connecting-ip") == "10.0.0.1"
+    # Başlık eksikse XFF'e düşülür
+    assert istemci_ip(_istek("6.6.6.6, 5.5.5.5"), True, ip_basligi="cf-connecting-ip") == "5.5.5.5"
 
 
 def test_istemci_ip_birimi():

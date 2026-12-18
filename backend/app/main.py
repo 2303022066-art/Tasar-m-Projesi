@@ -81,7 +81,7 @@ def create_app(
     # --- Ara katmanlar (sonradan eklenen dışta çalışır): CORS > HTTPS > istek sınırı ---
     @app.middleware("http")
     async def istek_siniri(request: Request, call_next):
-        ip = istemci_ip(request, ayarlar.trust_proxy, ayarlar.trust_proxy_hops)
+        ip = istemci_ip(request, ayarlar.trust_proxy, ayarlar.trust_proxy_hops, ayarlar.ip_basligi)
         bekle = limiter.dene(ip)
         if bekle is not None:
             return hata_yaniti(429, "istek sınırı aşıldı", None, {"Retry-After": str(bekle)})

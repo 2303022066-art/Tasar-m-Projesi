@@ -50,11 +50,17 @@ class KayanPencere:
                 del self._kayitlar[anahtar]
 
 
-def istemci_ip(request: Request, trust_proxy: bool, hops: int = 1) -> str:
-    """TRUST_PROXY açıksa güvenilir vekilin eklediği X-Forwarded-For girdisi (sağdan hops.).
+def istemci_ip(request: Request, trust_proxy: bool, hops: int = 1, ip_basligi: str = "") -> str:
+    """TRUST_PROXY açıksa istemci IP'si vekilin koyduğu bilgiden alınır.
 
-    İstemci en soldaki girdileri sahteleyebilir; yalnızca sağdaki girdiler güvenilirdir.
+    ip_basligi verilmişse (ör. cf-connecting-ip) önce o başlık okunur: Cloudflare bu başlığı
+    her istekte kendisi yazar, istemcinin gönderdiği değeri ezer. Yoksa X-Forwarded-For'un
+    sağdan hops. girdisi kullanılır; istemci en soldaki girdileri sahteleyebilir.
     """
+    if trust_proxy and ip_basligi:
+        deger = request.headers.get(ip_basligi, "").strip()
+        if deger:
+            return deger
     if trust_proxy:
         girdiler = [
             g.strip()
