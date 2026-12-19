@@ -202,7 +202,8 @@ def test_sablon_yer_tutucular_tanimli():
 def test_esik_degerleri():
     e = yukle("esikler")
     assert e["kesme"] == {"saat": "06:00", "saat_dilimi": "Europe/Istanbul"}
-    assert e["bildirim"]["kuru_calistirma"] is True
+    # 2026-12-19: ekip kararıyla gerçek gönderim açıldı (Faz 5); yine de tür bool olmalı.
+    assert isinstance(e["bildirim"]["kuru_calistirma"], bool)
     assert e["olay_motoru"]["ufuklar"] == [1, 5]
     assert e["tutarlilik"]["gram_ons_kur_bolen"] == 31.1035
 

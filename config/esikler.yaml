@@ -13,7 +13,7 @@ bildirim:
   yon_orani_ust: 0.70        # Geçmiş benzer olaylarda yükseliş oranı üst eşiği
   yon_orani_alt: 0.30        # Geçmiş benzer olaylarda yükseliş oranı alt eşiği
   min_ornek: 8               # Bildirim için gerekli en az benzer olay sayısı
-  kuru_calistirma: true      # true iken bildirimler gönderilmez, yalnızca kaydedilir
+  kuru_calistirma: false     # true iken bildirimler gönderilmez, yalnızca kaydedilir (2026-12-19: gerçek gönderim açıldı)
   # Faz 2 kararı (2026-12-14, ekip onayı): yön modeli saf modeli geçemedi ve olasılıkları
   # aşırı özgüvenli (FAZ_2 §2) → model olasılığına bağlı bildirim KAPALI başlar.
   # Yalnızca olay motoru (|B| >= min_ornek ve yon_orani eşikleri) bildirim tetikler.

@@ -66,7 +66,7 @@ Kontroller: `ruff check .`, `ruff format --check .`, `pytest`.
 | `FRED_API_KEY` | FRED API anahtarı |
 | `FCM_SERVICE_ACCOUNT_JSON` | Firebase servis hesabı (JSON içeriği veya yol); asla commit edilmez |
 | `API_CORS_ORIGINS` | İzin verilen CORS kaynakları (virgülle ayrılmış) |
-| `BILDIRIM_KURU_CALISTIRMA` | `true` ise bildirim gönderilmez, yalnızca loglanır |
+| `BILDIRIM_KURU_CALISTIRMA` | `true` ise bildirim gönderilmez, yalnızca loglanır (üretimde `false`) |
 | `POSTGRES_PASSWORD` | Yalnızca yerel docker veritabanı için |
 
 ## Ücretsiz katman sınırları

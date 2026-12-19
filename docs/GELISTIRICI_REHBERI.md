@@ -96,7 +96,7 @@ Settings → Secrets and variables → Actions altında. **Değerler hiçbir zam
 | `FRED_API_KEY` | Secret | FRED API |
 | `FCM_SERVICE_ACCOUNT_JSON` | Secret | `fcm-gonderici` servis hesabı anahtarı (JSON) |
 | `FB_API_KEY`, `FB_APP_ID`, `FB_SENDER_ID`, `FB_PROJECT_ID` | Variable | Mobil uygulamanın Firebase istemci kimlikleri. APK derlemesinde `--dart-define` ile verilir. |
-| `BILDIRIM_KURU_CALISTIRMA` | Variable (isteğe bağlı) | Tanımlı değil, yani varsayılan `true`: bildirim gönderilmez, yalnızca kaydedilir (§7). |
+| `BILDIRIM_KURU_CALISTIRMA` | Variable | `false` (19.12.2026'dan beri): bildirimler gerçekten gönderiliyor. `true` yapılırsa ya da silinirse yalnızca kaydedilir (§7). |
 
 Render'da ayrıca `DATABASE_URL` ortam değişkeni var: `api_okuyucu` rolünün pooled bağlantı dizesi. Diğer API ayarları `render.yaml`'da (`TRUST_PROXY`, `CLIENT_IP_HEADER=cf-connecting-ip`, `FORCE_HTTPS`).
 
@@ -173,14 +173,14 @@ Not: Herkese açık depolarda 60 gün hiç commit olmazsa GitHub zamanlanmış i
 3. Veri tabanı işlemi commit edildikten sonra `ml/notify/fcm.py` gönderilmemiş kayıtları bütün cihazlara yollar ("giden kutusu"). Ölü belirteçleri siler.
 4. Bildirime dokununca uygulama ilgili olay sayfasını açar.
 
-**Şu an bildirimler "kuru" modda:** kayıt yazılıyor ama gönderilmiyor. Gerçek gönderim için iki anahtarın birlikte açılması gerekir:
+**Gerçek gönderim 19.12.2026'da açıldı.** Gönderim için iki anahtarın birlikte `false` olması gerekir; biri `true` olursa bildirim yalnızca kaydedilir (acil durdurma için GitHub Variable'ı `true` yapmak yeterli, kod değişikliği gerekmez):
 
 - `config/esikler.yaml` → `bildirim.kuru_calistirma: false`
 - GitHub Variable `BILDIRIM_KURU_CALISTIRMA=false`
 
 Model olasılığına bağlı bildirim (yönergedeki 0,60/0,40 kuralı) bilinçli olarak kapalı: modeller aşırı özgüvenli çıktı (Faz 2 raporu).
 
-19.12.2026'da uçtan uca deneme yapıldı: emülatöre gerçek bildirim ulaştı ve dokununca olay sayfası açıldı (`docs/img/faz5_*.png`). Deneme emülatörünün belirteci üretim `cihaz` tablosunda duruyor; gerçek bildirimler açılınca o emülatör de bildirim alır.
+19.12.2026'da uçtan uca deneme yapıldı: emülatöre gerçek bildirim ulaştı ve dokununca olay sayfası açıldı (`docs/img/faz5_*.png`). Deneme emülatörünün belirteci üretim `cihaz` tablosunda duruyor; o emülatör de gerçek bildirimleri alır.
 
 ## 8. Güvenlik kuralları
 
@@ -205,7 +205,7 @@ Model olasılığına bağlı bildirim (yönergedeki 0,60/0,40 kuralı) bilinçl
 ## 10. Açık işler
 
 - [ ] **Faz 5 kapanışı:** Hatların en az 3 ardışık gün (19–21.12.2026) sorunsuz çalıştığının kayıtları ve `docs/faz_raporlari/FAZ_5.md`.
-- [ ] Gerçek bildirimlerin açılması kararı (§7).
+- [x] Gerçek bildirimlerin açılması (§7) — 19.12.2026.
 - [ ] APK'nın herkese açık GitHub Release olarak yayımlanıp yayımlanmayacağı kararı. APK içinde Firebase istemci kimlikleri var; bunlar gizli anahtar değil ama yayımlama kararı ekibe ait.
 - [ ] 2028 takvimi (PPK, FOMC, ABD veri açıklamaları) için `config/katalog/` güncellemesi.
 
