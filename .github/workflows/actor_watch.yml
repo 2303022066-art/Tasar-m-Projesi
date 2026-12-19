@@ -1,13 +1,17 @@
 name: Aktör ve olay taraması
 
-# 30 dakikada bir: RSS her çalışmada, GDELT yalnızca saat başı zamanlamasında (saatte bir).
+# 20 dakikada bir: RSS her çalışmada, GDELT yalnızca :07 zamanlamasında (saatte bir).
 # GDELT kararı başlama dakikasına göre değil, çalışmayı hangi cron'un tetiklediğine göre
-# verilir: GitHub zamanlanmış işleri sık sık 20-40 dk geciktiriyor.
-# Bildirim hedefi en geç 60 dk (FOG-02).
+# verilir. Bildirim hedefi en geç 60 dk (FOG-02).
+# Neden 15 dk: 18-19.12.2026 ölçümünde GitHub 30 dakikalık zamanlamanın ~%37'sini hiç
+# başlatmadı, başlattıklarını medyan 22 dk geciktirdi; ardışık taramalar arası medyan 52,
+# en çok 168 dk oldu (FAZ_5 §4). Depo herkese açık: Actions dakikası sınırsız.
+# Neden 15 değil: Neon ücretsiz planı ayda 100 CU-saat; her tarama veri tabanını en az 5 dk
+# uyanık tutar. 20 dk'da tahmini kullanım ~45-60 CU-saat/ay (kota aşılırsa DB ay sonuna dek durur).
 on:
   schedule:
-    - cron: "7 * * * *"    # RSS + GDELT
-    - cron: "37 * * * *"   # yalnızca RSS
+    - cron: "7 * * * *"          # RSS + GDELT
+    - cron: "27,47 * * * *"      # yalnızca RSS
   workflow_dispatch:
     inputs:
       saat:
@@ -72,7 +76,7 @@ jobs:
           KURU=--kuru
           if [ "$BILDIRIM_KURU_CALISTIRMA" = "false" ]; then KURU=; fi
           GDELT=her
-          if [ "$TETIKLEYEN_CRON" = "37 * * * *" ]; then GDELT=yok; fi
+          if [ "$TETIKLEYEN_CRON" = "27,47 * * * *" ]; then GDELT=yok; fi
           # Elle girilen değer kabuğa doğrudan gömülmez; yalnızca sayı kabul edilir.
           # 6 saat: GitHub zamanlamayı ~25 dk geciktirip bazen atlıyor; RSS yayın damgası da
           # akışa düşüşten önce olabiliyor. Tekrarlar UNIQUE(kaynak, baslik, yayin_zamani) ile elenir.

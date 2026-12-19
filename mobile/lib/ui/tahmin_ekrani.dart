@@ -29,7 +29,7 @@ class TahminEkrani extends ConsumerWidget {
               icerik: (context, t) => _icerik(context, t),
             ),
           ),
-          const YasalUyariSeridi(),
+          // Yasal uyarı şeridi ana iskelette (routes.dart › AnaIskelet), burada tekrar yok.
         ],
       ),
     );

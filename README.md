@@ -11,7 +11,7 @@ Bu proje, gram altın için kısa vadeli yön tahmini üreten ve belirli olaylar
 ```mermaid
 flowchart LR
     GA1["GitHub Actions: daily_pipeline (TSİ 05.30)"] --> ML["ml/ CLI"]
-    GA2["GitHub Actions: actor_watch (saatte 2 kez)"] --> ML
+    GA2["GitHub Actions: actor_watch (20 dakikada bir)"] --> ML
     ML --> DB[("PostgreSQL (barındırılan)")]
     ML -- "FCM bildirimi" --> FCM["Firebase Cloud Messaging"]
     API["FastAPI (salt okuma + /devices)"] --> DB
@@ -81,7 +81,7 @@ Kontroller: `ruff check .`, `ruff format --check .`, `pytest`.
 | Veri çıkışı (egress) | Proje başına ayda 5 GB; aşılırsa bağlantılar dönem sonuna kadar reddedilir | 5 GB |
 | Havuzlama | PgBouncer (transaction mode), `-pooler` uç noktası | Supavisor (paylaşımlı) |
 
-Gerekçe: Hat 30 dakikada bir ve her gün yazıyor, ama kimse elle müdahale etmeyecek. Supabase'in elle geri açma gerektiren duraklatması bu kullanım için risk. Neon kendiliğinden uyanıyor. Tahmini kullanım (< 200 MB veri, 0,25 CU) sınırların çok altında.
+Gerekçe: Hat 20 dakikada bir ve her gün yazıyor, ama kimse elle müdahale etmeyecek. Supabase'in elle geri açma gerektiren duraklatması bu kullanım için risk. Neon kendiliğinden uyanıyor. Tahmini kullanım (< 200 MB veri, 0,25 CU) sınırların çok altında.
 
 Notlar:
 - Neon projesi **PostgreSQL 18.7** ile çalışıyor (yeni projelerde varsayılan). Yerel `docker-compose` ve CI da aynı sürümü (`postgres:18.7-alpine`) kullanır. Şema `UNIQUE NULLS NOT DISTINCT` kullandığı için en az PG15 gerekir.

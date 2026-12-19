@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'ui/fiyat_ekrani.dart';
 import 'ui/haberler_ekrani.dart';
 import 'ui/olay_ekrani.dart';
+import 'ui/ortak.dart';
 import 'ui/tahmin_ekrani.dart';
 import 'ui/takvim_ekrani.dart';
 
@@ -120,15 +121,23 @@ class AnaIskelet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: kabuk,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: kabuk.currentIndex,
-        onDestinationSelected: (i) =>
-            kabuk.goBranch(i, initialLocation: i == kabuk.currentIndex),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.show_chart), label: 'Fiyat'),
-          NavigationDestination(icon: Icon(Icons.newspaper), label: 'Haberler'),
-          NavigationDestination(icon: Icon(Icons.insights), label: 'Tahmin'),
-          NavigationDestination(icon: Icon(Icons.calendar_month), label: 'Takvim'),
+      // Yasal uyarı dört sekmenin hepsinde, alt menünün hemen üstünde sabit (yönerge Faz 5:
+      // "yasal uyarı her yerde"). Olay ayrıntısı kabuk dışında; kendi şeridi var.
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const YasalUyariSeridi(),
+          NavigationBar(
+            selectedIndex: kabuk.currentIndex,
+            onDestinationSelected: (i) =>
+                kabuk.goBranch(i, initialLocation: i == kabuk.currentIndex),
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.show_chart), label: 'Fiyat'),
+              NavigationDestination(icon: Icon(Icons.newspaper), label: 'Haberler'),
+              NavigationDestination(icon: Icon(Icons.insights), label: 'Tahmin'),
+              NavigationDestination(icon: Icon(Icons.calendar_month), label: 'Takvim'),
+            ],
+          ),
         ],
       ),
     );

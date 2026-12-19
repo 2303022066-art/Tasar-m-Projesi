@@ -26,6 +26,13 @@ void main() {
     expect(find.text('güncel değil'), findsNothing);
   });
 
+  testWidgets('Yasal uyarı dört sekmenin hepsinde tam bir kez görünür', (t) async {
+    for (final yol in ['/fiyat', '/haberler', '/tahmin', '/takvim']) {
+      await ac(t, SahteDepo(), yol);
+      expect(find.text(yasalUyariMetni), findsOneWidget, reason: yol);
+    }
+  });
+
   testWidgets('Fiyat: güncel değil çipi', (t) async {
     final j = fixture('fiyat')..['guncel_degil'] = true;
     await ac(t, SahteDepo(fiyatJson: j), '/fiyat');

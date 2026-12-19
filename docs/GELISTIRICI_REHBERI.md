@@ -32,7 +32,7 @@ Sonuçlar bir Android uygulamasında gösterilir. Hiçbir çıktı yatırım tav
 ```mermaid
 flowchart LR
     GA1["GitHub Actions<br/>Günlük hat (06.00 TSİ civarı)"] --> ML["ml/ (Python CLI)"]
-    GA2["GitHub Actions<br/>Aktör taraması (saatte 2 kez)"] --> ML
+    GA2["GitHub Actions<br/>Aktör taraması (20 dakikada bir)"] --> ML
     ML --> DB[("Neon PostgreSQL")]
     ML -- "bildirim" --> FCM["Firebase Cloud Messaging"]
     API["FastAPI (Render)"] -- "salt okuma + /devices" --> DB
@@ -159,7 +159,7 @@ Bildirimli derleme için dört `FB_*` tanımı da gerekir (`mobile/README.md`). 
 |---|---|---|
 | `ci.yml` | Her push ve PR | Ruff, OpenAPI doğrulama, pytest, şemanın PostgreSQL 18.7'de kurulması, gitleaks gizli bilgi taraması, Flutter analyze + test. **Dört işin de yeşil olması gerekir.** |
 | `daily_pipeline.yml` ("Günlük hat") | Her gün 02.30 UTC (TSİ 05.30; GitHub genelde 30–40 dk geciktirir) | Veri çeker → gram türetir → 1 ve 5 günlük tahmin yazar → gerçekleşen getirileri doldurur → piyasa kaynaklı olay kataloğunu günceller |
-| `actor_watch.yml` ("Aktör ve olay taraması") | Saatte iki kez: `:07` (RSS + GDELT), `:37` (yalnızca RSS) | Haberleri çeker → FinBERT → aktör/tür sınıflandırma → önemli olay → benzer olay motoru → bildirim kaydı ve (açıksa) FCM gönderimi. TCMB PPK günlerinde takvimden karar adayı oluşturur, yönü EVDS'den belirler. |
+| `actor_watch.yml` ("Aktör ve olay taraması") | 20 dakikada bir: `:07` (RSS + GDELT), `:27`, `:47` (yalnızca RSS) | Haberleri çeker → FinBERT → aktör/tür sınıflandırma → önemli olay → benzer olay motoru → bildirim kaydı ve (açıksa) FCM gönderimi. TCMB PPK günlerinde takvimden karar adayı oluşturur, yönü EVDS'den belirler. |
 | `apk.yml` ("Android APK") | `mobile/` değişince ya da elle | Testleri çalıştırır, release APK derler (debug imzalı), Actions sayfasına 30 gün saklanan dosya olarak yükler |
 
 Elle çalıştırmak için: Actions → iş akışı → **Run workflow**, ya da `gh workflow run daily_pipeline.yml`.
