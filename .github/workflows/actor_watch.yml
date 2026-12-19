@@ -1,17 +1,16 @@
 name: Aktör ve olay taraması
 
-# 20 dakikada bir: RSS her çalışmada, GDELT yalnızca :07 zamanlamasında (saatte bir).
-# GDELT kararı başlama dakikasına göre değil, çalışmayı hangi cron'un tetiklediğine göre
-# verilir. Bildirim hedefi en geç 60 dk (FOG-02).
-# Neden 15 dk: 18-19.12.2026 ölçümünde GitHub 30 dakikalık zamanlamanın ~%37'sini hiç
+# 20 dakikada bir: RSS ve GDELT GKG her çalışmada. Bildirim hedefi en geç 60 dk (FOG-02).
+# GDELT arama API'si GitHub IP'lerinden hep 429 verdiği için GKG ham dosyaları okunuyor;
+# istek sınırı yok, işlenen dosyalar önbellekte tutulduğundan her çalışma yalnızca yenileri indirir.
+# Neden 20 dk: 18-19.12.2026 ölçümünde GitHub 30 dakikalık zamanlamanın ~%37'sini hiç
 # başlatmadı, başlattıklarını medyan 22 dk geciktirdi; ardışık taramalar arası medyan 52,
 # en çok 168 dk oldu (FAZ_5 §4). Depo herkese açık: Actions dakikası sınırsız.
 # Neden 15 değil: Neon ücretsiz planı ayda 100 CU-saat; her tarama veri tabanını en az 5 dk
 # uyanık tutar. 20 dk'da tahmini kullanım ~45-60 CU-saat/ay (kota aşılırsa DB ay sonuna dek durur).
 on:
   schedule:
-    - cron: "7 * * * *"          # RSS + GDELT
-    - cron: "27,47 * * * *"      # yalnızca RSS
+    - cron: "7,27,47 * * * *"
   workflow_dispatch:
     inputs:
       saat:
@@ -67,16 +66,23 @@ jobs:
         with:
           path: .cache/hf
           key: ${{ runner.os }}-finbert-v1
+      # İşlenmiş GKG dosya adları: her çalışma yeni bir anahtarla kaydeder, sonrakiler en
+      # yenisini geri yükler (önbellek yoksa okuyucu en çok pencere_saat kadar geriye gider).
+      - name: GDELT GKG durum önbelleği
+        if: steps.kontrol.outputs.hazir == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .cache/gdelt
+          key: gdelt-durum-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: gdelt-durum-
       - name: Tarama
         if: steps.kontrol.outputs.hazir == 'true'
         env:
-          TETIKLEYEN_CRON: ${{ github.event.schedule }}
           SAAT_GIRDISI: ${{ github.event.inputs.saat }}
         run: |
           KURU=--kuru
           if [ "$BILDIRIM_KURU_CALISTIRMA" = "false" ]; then KURU=; fi
           GDELT=her
-          if [ "$TETIKLEYEN_CRON" = "27,47 * * * *" ]; then GDELT=yok; fi
           # Elle girilen değer kabuğa doğrudan gömülmez; yalnızca sayı kabul edilir.
           # 6 saat: GitHub zamanlamayı ~25 dk geciktirip bazen atlıyor; RSS yayın damgası da
           # akışa düşüşten önce olabiliyor. Tekrarlar UNIQUE(kaynak, baslik, yayin_zamani) ile elenir.

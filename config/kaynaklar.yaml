@@ -45,17 +45,67 @@ rss:
     zaman_dilimi: "Europe/Istanbul"
 
 gdelt:
-  url: "https://api.gdeltproject.org/api/v2/doc/doc"
+  # 2026-12-19: GDELT DOC API (api.gdeltproject.org) GitHub Actions'ın paylaşılan IP'lerinden
+  # her denemede 429 verdi. Yerine GDELT 2.0 GKG ham dosyaları okunuyor: her 15 dakikada
+  # data.gdeltproject.org'a düz dosya olarak konuyor, istek sınırı yok. Başlık, kesin yayın
+  # zamanı ve kaynak dili dosyanın içinde (V2.1 Extras / TranslationInfo).
   kaynak: "gdelt"
-  maks_kayit: 250         # GDELT üst sınırı; birleşik gruplarda yoğun gündem diğerlerini ezmesin
-  bekleme_sn: 10          # GDELT: çağrılar arası (+0-3 sn rastgele); 429'da 60 sn bir kez geri çekilir
-  # Her grup için aktorler.yaml anahtar kelimelerinden tek bir OR sorgusu kurulur.
-  # Tek başına çok kısa (<3 karakter) kelimeler GDELT'te geçersizdir ve atlanır.
-  # 2026-12-19: 7 grup GitHub Actions'ta (paylaşılan IP) sık sık 429 aldı; istek sayısı 3'e indirildi.
-  gruplar:
-    - ad: merkez_bankalari
-      aktorler: [fed, kevin_warsh, ecb, christine_lagarde, pboc, pan_gongsheng, imf, kristalina_georgieva]
-    - ad: tcmb
-      aktorler: [tcmb, fatih_karahan]
-    - ad: hukumet_finans
-      aktorler: [donald_trump, scott_bessent, jamie_dimon, david_solomon, larry_fink, ray_dalio, greg_abel]
+  url_koku: "https://data.gdeltproject.org/gdeltv2/"
+  # Her çalışma pencere içindeki ve daha önce işlenmemiş dosyaları indirir (İngilizce ~3 MB,
+  # çeviri ~7 MB / dosya). İşlenen dosya adları durum dosyasında (Actions önbelleği) tutulur;
+  # önbellek yoksa en çok pencere kadar geriye gidilir. Çeviri akışı ~1-2 saat geç yayımlanır.
+  pencere_saat: 3
+  durum_dosyasi: ".cache/gdelt/islenen.txt"
+  akislar:
+    - ad: ingilizce
+      onek: ""
+      dil: en
+    - ad: ceviri            # İngilizce olmayan kaynaklar; başlık özgün dilde kalır
+      onek: "translation."
+      diller: {tur: tr}     # srclc → haber.dil; yalnızca Türkçe kaynaklar alınır
+  # Bu aktörler gündemde çok geçtiği için başlıkta ekonomi bağlamı da aranır; diğer aktörler
+  # (merkez bankaları, başkanları, finans yöneticileri) için başlıkta adın geçmesi yeterli.
+  # 19.12.2026 örneği: 3 saatte başlığında Trump geçen 183 haberin çoğu siyasetti.
+  ekonomi_kelimesi_gereken_aktorler: [donald_trump]
+  # Düzenli ifadeler; Türkçe uyumlu küçük harfe çevrilmiş başlıkta, kelime başında aranır.
+  ekonomi_kelimeleri:
+    - 'tarif'
+    - 'trade'
+    - 'econom'
+    - 'inflation'
+    - 'interest rate'
+    - 'rate (?:cut|hike)s?'
+    - 'dollar'
+    - 'gold(?!en)'
+    - 'fed(?:eral reserve)?(?!\w)'
+    - 'sanction'
+    - 'treasur'
+    - 'bonds?(?!\w)'
+    - 'yields?(?!\w)'
+    - 'recession'
+    - 'stocks?(?!\w)'
+    - 'stock market'
+    - 'markets?(?!\w)'
+    - 'debt'
+    - 'deficit'
+    - 'oil(?!\w)'
+    - 'currenc'
+    - 'yuan'
+    - 'lira'
+    - 'tax'
+    - 'gdp'
+    - 'bitcoin'
+    - 'crypto'
+    - 'gümrük'
+    - 'ticaret'
+    - 'ekonomi'
+    - 'enflasyon'
+    - 'faiz'
+    - 'dolar(?!l[ıi]k)'   # "7 milyar dolarlık silah satışı" ekonomi haberi değil
+    - 'altın'
+    - 'yaptırım'
+    - 'piyasa'
+    - 'borsa'
+    - 'petrol'
+    - 'vergi'
+    - 'resesyon'

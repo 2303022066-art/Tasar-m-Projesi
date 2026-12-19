@@ -1,4 +1,4 @@
-"""Aktör izleme: resmî RSS + GDELT → haber → FinBERT → sınıflandırma → olay → motor.
+"""Aktör izleme: resmî RSS + GDELT GKG → haber → FinBERT → sınıflandırma → olay → motor.
 
     python -m ml.pipeline.actor_watch [--kuru] [--saat 2] [--gdelt otomatik|her|yok]
 
@@ -6,8 +6,10 @@ Her kaynak `durum.kaynak` içinde çalışır; bozuk kaynak atlanır. Yalnızca 
 bağlantı saklanır (tam metin çekilmez). Önemli haber = aktör + tür + |duygu| >= eşik.
 Bildirim bildirim_log'a yazılır; kuru değilse çalışma sonunda ml.notify.fcm ile gönderilir
 (giden kutusu). --kuru ile kuru_calistirma=true ve gönderim yok.
-RSS her çalışmada; GDELT otomatik modda yalnızca UTC dakikası < 30 olan çalışmada (iş akışı
---gdelt her|yok ile tetikleyen cron'a göre seçer).
+RSS ve GDELT her çalışmada (iş akışı --gdelt her). GDELT, arama API'si (DOC API) yerine
+her 15 dakikada yayımlanan GKG ham dosyalarından okunur: DOC API GitHub Actions'ın paylaşılan
+IP'lerinden her denemede 429 verdi (2026-12-18/19); düz dosya indirmesinde istek sınırı yok.
+Ayrıntı: gkg_* fonksiyonları ve kaynaklar.yaml › gdelt.
 TCMB PPK takvim tetikleyicisi: TCMB'nin PPK RSS akışı güncellenmiyor (son kayıt 2025-12).
 Takvimdeki PPK toplantısının saati geçtiyse ve o gün için ne PPK haberi ne de karar olayı
 varsa, takvimdeki resmî kayıttan bir karar adayı (haber.kaynak = rss:tcmb_ppk) oluşturulur;
@@ -22,45 +24,44 @@ from __future__ import annotations
 
 import argparse
 import calendar
+import html
+import io
 import logging
 import os
-import random
-import time
+import re
+import zipfile
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from functools import cache
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import feedparser
 import pandas as pd
 import psycopg
 import requests
-from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 
 from ml.common import durum
-from ml.common.ayarlar import yukle
+from ml.common.ayarlar import KOK, yukle
 from ml.common.db import baglan
 from ml.common.http import oturum
 from ml.common.zaman import TSI
 from ml.events import duygu, tcmb_karar
-from ml.events.classifier import aktor_bul, olay_aktoru, tur_bul
+from ml.events.classifier import aktor_bul, kucuk, olay_aktoru, tur_bul
 from ml.events.event_engine import etkili_tarih
 from ml.events.olay_isle import Baglam, baglam_yukle, olay_isle
 from ml.features.calendar_align import tr_is_gunleri
 
 log = logging.getLogger("gram_altin")
 
-GDELT_DIL = {"english": "en", "turkish": "tr"}
 PPK_KAYNAK = (
     "rss:tcmb_ppk"  # kaynaklar.yaml'da tcmb_ppk_karari: true olan kaynağın haber.kaynak değeri
 )
 GDELT_MODLARI = ("otomatik", "her", "yok")
-GDELT_429_BEKLEME_SN = 60
-
-
-class GdeltHizSiniri(RuntimeError):
-    """GDELT 429: bir kez beklendi, yine reddedildi → sorgu atlanır."""
+GKG_ADIM = timedelta(minutes=15)
+GKG_SUTUN = 27  # GKG 2.1 satırındaki sütun sayısı
+GKG_DURUM_GUN = 2  # durum dosyasında tutulan işlenmiş dosya adları
 
 
 def gdelt_calissin_mi(mod: str, simdi: datetime) -> tuple[bool, str]:
@@ -73,15 +74,6 @@ def gdelt_calissin_mi(mod: str, simdi: datetime) -> tuple[bool, str]:
     if u.minute < 30:
         return True, f"otomatik: UTC dakika {u.minute} < 30 → GDELT çalışır"
     return False, f"otomatik: UTC dakika {u.minute} >= 30 → GDELT atlanır"
-
-
-def gdelt_oturumu() -> requests.Session:
-    """429 elle yönetilir (urllib3 429'da RetryError fırlatırdı); yalnızca 5xx otomatik denenir."""
-    s = requests.Session()
-    retry = Retry(total=2, backoff_factor=2, status_forcelist=(500, 502, 503, 504))
-    s.mount("https://", HTTPAdapter(max_retries=retry))
-    s.headers["User-Agent"] = oturum().headers["User-Agent"]
-    return s
 
 
 @dataclass(frozen=True)
@@ -131,73 +123,138 @@ def rss_cek(kaynak: dict, http) -> list[Haber]:
     return sonuc
 
 
-def gdelt_sorgusu(aktor_kodlar: list[str]) -> str:
-    """Aktör anahtar kelimelerinden tek OR sorgusu (GDELT: <3 karakterli ifade geçersiz)."""
-    aktorler = {a["kod"]: a for a in yukle("aktorler")["aktorler"]}
-    ifadeler: list[str] = []
-    for kod in aktor_kodlar:
-        for kw in aktorler[kod]["anahtar_kelimeler"]:
-            kw = kw.strip().replace('"', "")
-            if len(kw) < 3 or not kw.isascii() and len(kw) < 4:
-                continue
-            ifade = f'"{kw}"' if " " in kw else kw
-            if ifade not in ifadeler:
-                ifadeler.append(ifade)
-    return "(" + " OR ".join(ifadeler) + ")"
+@cache
+def _ekonomi_deseni(kelimeler: tuple[str, ...]) -> re.Pattern[str]:
+    """Başlıkta ekonomi bağlamı: kaynaklar.yaml'daki düzenli ifadeler, kelime başında."""
+    return re.compile(r"(?<!\w)(?:" + "|".join(kelimeler) + ")")
 
 
-def gdelt_cek(grup: dict, ayar: dict, http, timespan: str) -> list[Haber]:
-    params = {
-        "query": gdelt_sorgusu(grup["aktorler"]),
-        "mode": "artlist",
-        "format": "json",
-        "timespan": timespan,
-        "maxrecords": ayar["maks_kayit"],
-        "sort": "datedesc",
-    }
-    veri = None
-    rate_denendi = False
-    for deneme in range(3):
-        r = http.get(ayar["url"], params=params, timeout=60)
-        if r.status_code == 429:
-            if rate_denendi:
-                raise GdeltHizSiniri(f"GDELT {grup['ad']}: 429, yeniden denemede de reddedildi")
-            rate_denendi = True
-            log.warning("GDELT %s: 429, %d sn geri çekiliyor", grup["ad"], GDELT_429_BEKLEME_SN)
-            time.sleep(GDELT_429_BEKLEME_SN)
-            continue
-        if r.status_code == 200 and r.text.lstrip().startswith(("{", "[")):
-            veri = r.json()
-            break
-        if r.status_code == 200 and not r.text.strip():
-            veri = {}  # sonuç yok
-            break
-        log.warning("GDELT %s: yanıt %s, bekleniyor", grup["ad"], r.status_code)
-        time.sleep(ayar["bekleme_sn"] * (deneme + 1) + random.uniform(0, 3))
-    if veri is None:
-        raise RuntimeError("GDELT geçerli yanıt vermedi (hız sınırı?)")
-    return gdelt_makaleleri(veri, ayar["kaynak"])
+def gkg_zamanlari(simdi: datetime, pencere_saat: float) -> list[datetime]:
+    """Penceredeki GKG dosya zamanları (15 dakikalık sınırlar), eskiden yeniye."""
+    u = simdi.astimezone(UTC).replace(second=0, microsecond=0)
+    son = u - timedelta(minutes=u.minute % 15)
+    adet = max(1, int(pencere_saat * 4))
+    return [son - GKG_ADIM * k for k in range(adet - 1, -1, -1)]
 
 
-def gdelt_makaleleri(veri: dict, kaynak: str) -> list[Haber]:
-    """GDELT eşleşmeyi makalenin tam metninde yapar; biz yalnızca başlığı saklarız.
+def gkg_dosya_adi(onek: str, t: datetime) -> str:
+    return f"{t:%Y%m%d%H%M%S}.{onek}gkg.csv.zip"
 
-    Bu yüzden yalnızca (1) İngilizce/Türkçe ve (2) BAŞLIĞINDA izlenen bir aktör geçen
-    makaleler alınır; aksi halde ilgisiz haberler (ör. yalnızca metninde "Trump" geçen
-    İspanyolca bir restoran haberi) veri tabanına ve uygulamaya düşer.
-    """
-    sonuc = []
-    for a in veri.get("articles", []):
+
+def gkg_durum_oku(yol: Path) -> set[str]:
+    try:
+        return {x.strip() for x in yol.read_text(encoding="utf-8").splitlines() if x.strip()}
+    except FileNotFoundError:
+        return set()
+
+
+def gkg_durum_yaz(yol: Path, adlar: set[str], simdi: datetime) -> None:
+    """Son GKG_DURUM_GUN günün dosya adlarını yazar (dosya büyümesin)."""
+    alt = f"{simdi.astimezone(UTC) - timedelta(days=GKG_DURUM_GUN):%Y%m%d%H%M%S}"
+    yol.parent.mkdir(parents=True, exist_ok=True)
+    yol.write_text("\n".join(sorted(a for a in adlar if a[:14] >= alt)) + "\n", encoding="utf-8")
+
+
+def _gkg_zamani(satir: list[str], simdi: datetime) -> datetime | None:
+    """Kesin yayın zamanı (V2.1 Extras) varsa o, yoksa GDELT'in gördüğü an (DATE sütunu)."""
+    m = re.search(r"<PAGE_PRECISEPUBTIMESTAMP>(\d{14})</PAGE_PRECISEPUBTIMESTAMP>", satir[26])
+    for ham in ([m.group(1)] if m else []) + [satir[1]]:
         try:
-            z = datetime.strptime(a["seendate"], "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
-        except (KeyError, ValueError):
+            z = datetime.strptime(ham, "%Y%m%d%H%M%S").replace(tzinfo=UTC)
+        except ValueError:
             continue
-        baslik = (a.get("title") or "").strip()
-        dil = GDELT_DIL.get((a.get("language") or "").lower())
-        if not baslik or dil is None or aktor_bul(baslik) is None:
+        if z <= simdi:
+            return z
+    return None
+
+
+def gkg_satirlari(metin: str, akis: dict, ayar: dict, simdi: datetime) -> list[Haber]:
+    """Bir GKG dosyasının metninden haberler (ağ yok; test edilebilir).
+
+    Süzgeç: (1) dil (İngilizce akış: en; çeviri akışı: yalnızca ayar'daki kaynak dilleri),
+    (2) BAŞLIKTA izlenen bir aktör, (3) ekonomi_kelimesi_gereken aktörlerde başlıkta ekonomi
+    bağlamı (aksi halde Trump'ın her siyasi haberi düşer), (4) aynı başlık bir kez.
+    """
+    gereken = set(ayar.get("ekonomi_kelimesi_gereken_aktorler", []))
+    desen = _ekonomi_deseni(tuple(ayar["ekonomi_kelimeleri"]))
+    sonuc: list[Haber] = []
+    gorulen: set[str] = set()
+    for ham in metin.split("\n"):
+        s = ham.split("\t")
+        if len(s) < GKG_SUTUN:
             continue
-        sonuc.append(Haber(kaynak, baslik, None, a.get("url"), z, dil))
+        dil = akis.get("dil")
+        if dil is None:
+            m = re.search(r"srclc:(\w+)", s[25])
+            dil = akis.get("diller", {}).get(m.group(1)) if m else None
+        if dil is None:
+            continue
+        m = re.search(r"<PAGE_TITLE>(.*?)</PAGE_TITLE>", s[26])
+        baslik = " ".join(html.unescape(m.group(1)).split()) if m else ""
+        if not baslik:
+            continue
+        aktor = aktor_bul(baslik)
+        if aktor is None:
+            continue
+        # Türkçe küçük harf "I"yı "ı" yapar ("Inflation" → "ınflation"); İngilizce için lower().
+        if aktor in gereken and not (desen.search(kucuk(baslik)) or desen.search(baslik.lower())):
+            continue
+        anahtar = kucuk(baslik)
+        z = _gkg_zamani(s, simdi)
+        if z is None or anahtar in gorulen:
+            continue
+        gorulen.add(anahtar)
+        url = s[4] if s[4].startswith(("http://", "https://")) else None
+        sonuc.append(Haber(ayar["kaynak"], baslik, None, url, z, dil))
     return sonuc
+
+
+def gkg_cek(
+    ayar: dict, http, simdi: datetime, islenen: set[str]
+) -> tuple[list[Haber], list[str], dict[str, int]]:
+    """Penceredeki işlenmemiş GKG dosyalarını indirir. 404 = henüz yayımlanmadı (sonra denenir).
+
+    Döner: (haberler, başarıyla okunan dosya adları, istatistik). Hiçbir dosya okunamadıysa ve
+    hata alındıysa RuntimeError (kaynak atlandı sayılır).
+    """
+    ist = {"indirilen": 0, "atlanan": 0, "henuz_yok": 0, "hata": 0}
+    haberler: list[Haber] = []
+    okunan: list[str] = []
+    for akis in ayar["akislar"]:
+        for t in gkg_zamanlari(simdi, ayar["pencere_saat"]):
+            ad = gkg_dosya_adi(akis["onek"], t)
+            if ad in islenen:
+                ist["atlanan"] += 1
+                continue
+            try:
+                r = http.get(ayar["url_koku"] + ad, timeout=(10, 60))
+            except requests.RequestException as e:
+                ist["hata"] += 1
+                log.warning("GKG %s: %s", ad, type(e).__name__)
+                continue
+            if r.status_code == 404:
+                ist["henuz_yok"] += 1
+                continue
+            if r.status_code != 200:
+                ist["hata"] += 1
+                log.warning("GKG %s: HTTP %s", ad, r.status_code)
+                continue
+            try:
+                with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+                    metin = z.read(z.namelist()[0]).decode("utf-8", "replace")
+            except (zipfile.BadZipFile, IndexError):
+                ist["hata"] += 1
+                log.warning("GKG %s: bozuk zip", ad)
+                continue
+            ist["indirilen"] += 1
+            okunan.append(ad)
+            haberler.extend(gkg_satirlari(metin, akis, ayar, simdi))
+    if ist["hata"] and not ist["indirilen"] and not ist["atlanan"]:
+        raise RuntimeError(f"GDELT GKG dosyalarının hiçbiri okunamadı ({ist})")
+    tekil: dict[str, Haber] = {}
+    for h in sorted(haberler, key=lambda x: x.yayin_zamani):
+        tekil.setdefault(kucuk(h.baslik), h)  # farklı dosyalardaki kopyalar: en eskisi kalır
+    return list(tekil.values()), okunan, ist
 
 
 # --------------------------------------------------------------------------- işleme
@@ -241,11 +298,25 @@ def haberleri_isle(
     yeni: list[tuple[int, Haber]] = []
     with conn.cursor() as cur:
         for h in taze:
+            # Aynı kaynaktan aynı başlık 2 gün içinde bir kez (GDELT'te bir haber onlarca
+            # sitede farklı yayın zamanıyla görünür).
             cur.execute(
                 "INSERT INTO haber (kaynak, baslik, ozet, url, dil, yayin_zamani) "
-                "VALUES (%s, %s, %s, %s, %s, %s) "
+                "SELECT %s, %s, %s, %s, %s, %s WHERE NOT EXISTS (SELECT 1 FROM haber "
+                "WHERE kaynak = %s AND baslik = %s "
+                "AND yayin_zamani > %s::timestamptz - interval '2 days') "
                 "ON CONFLICT (kaynak, baslik, yayin_zamani) DO NOTHING RETURNING id",
-                (h.kaynak, h.baslik, h.ozet, h.url, h.dil, h.yayin_zamani),
+                (
+                    h.kaynak,
+                    h.baslik,
+                    h.ozet,
+                    h.url,
+                    h.dil,
+                    h.yayin_zamani,
+                    h.kaynak,
+                    h.baslik,
+                    h.yayin_zamani,
+                ),
             )
             r = cur.fetchone()
             if r:
@@ -457,7 +528,6 @@ def calistir(
     kay = yukle("kaynaklar")
     http = oturum(deneme=3)
     baglam: Baglam | None = None
-    timespan = f"{max(1, int(-(-saat // 1)))}h"
     gdelt_var, gdelt_not = gdelt_calissin_mi(gdelt_modu, datetime.now(UTC))
     log.info("GDELT modu: %s", gdelt_not)
     # Bağlantı kaynak başına açılır ve web isteği SÜRERKEN tutulmaz: yavaş/erişilemeyen bir
@@ -486,16 +556,18 @@ def calistir(
             conn.commit()
     if gdelt_var:
         g = kay["gdelt"]
-        gh = gdelt_oturumu()
-        for i, grup in enumerate(g["gruplar"]):
-            ad = f"gdelt/{grup['ad']}"
-            if i:
-                time.sleep(g["bekleme_sn"] + random.uniform(0, 3))
-            with kd.kaynak(ad):
-                h = gdelt_cek(grup, g, gh, timespan)
-                with baglan() as conn:
-                    baglam = haberleri_isle(conn, h, kuru, saat, sayaclar[ad], baglam)
-                    conn.commit()
+        durum_yolu = KOK / g["durum_dosyasi"]
+        islenen = gkg_durum_oku(durum_yolu)
+        ad = "gdelt/gkg"
+        with kd.kaynak(ad):
+            h, okunan, ist = gkg_cek(g, http, datetime.now(UTC), islenen)
+            gdelt_not += f" | GKG: {ist}, uygun başlık {len(h)}"
+            log.info("GDELT GKG: %s, uygun başlık %d", ist, len(h))
+            with baglan() as conn:
+                baglam = haberleri_isle(conn, h, kuru, saat, sayaclar[ad], baglam)
+                conn.commit()
+            # Yalnızca veri tabanına işlendikten sonra "işlendi" sayılır (hata → sonra yeniden).
+            gkg_durum_yaz(durum_yolu, islenen | set(okunan), datetime.now(UTC))
     return kd, sayaclar, gdelt_not
 
 

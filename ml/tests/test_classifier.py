@@ -78,6 +78,9 @@ def test_kelime_siniri_ve_buyuk_kucuk_harf():
     assert aktor_bul("tcmb duyurdu") == "tcmb"
     assert aktor_bul("IMF warns on growth") == "imf"
     assert aktor_bul("Pimfo news") is None
+    # "fed" gündelik kelime: kısa karışık harfli anahtar harf duyarlı (GDELT GKG, 2026-12-19)
+    assert aktor_bul("Doorbell camera catches fed-up FedEx driver") is None
+    assert aktor_bul("Fed holds rates steady") == "fed"
 
 
 def test_pasif_aktor_yok_sayilir():

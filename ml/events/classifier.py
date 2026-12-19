@@ -27,25 +27,49 @@ def _aktorler() -> dict[str, dict]:
     return {a["kod"]: a for a in yukle("aktorler")["aktorler"] if a.get("aktif", True)}
 
 
+def _kisaltma_mi(kw: str) -> bool:
+    """Karışık harfli kısa ASCII anahtarlar (Fed, BoE, BoJ) büyük/küçük harf DUYARLI eşleşir.
+
+    "fed" gündelik İngilizcede de geçer: "fed-up FedEx driver" Fed sayılıyordu (GDELT GKG
+    başlıklarında görüldü, 2026-12-19). Tamamı büyük harf kısaltmalar (IMF, ECB, TCMB, PPK)
+    başka bir kelimeyle karışmadığı için küçük harfle yazıldığında da eşleşmeye devam eder.
+    """
+    return (
+        kw.isascii()
+        and len(kw) <= 4
+        and any(c.isupper() for c in kw)
+        and any(c.islower() for c in kw)
+    )
+
+
+def _tirnak(metin: str) -> str:
+    return metin.replace("’", "'").replace("‘", "'")
+
+
 @cache
-def _aktor_desenleri() -> list[tuple[str, re.Pattern[str], int]]:
-    """(aktor_kod, desen, anahtar_uzunlugu) — kelime sınırlı, küçük harf duyarsız."""
+def _aktor_desenleri() -> list[tuple[str, re.Pattern[str], int, bool]]:
+    """(aktor_kod, desen, anahtar_uzunlugu, harf_duyarli) — kelime sınırlı.
+
+    Kısaltmalar özgün metinde harf duyarlı, diğerleri Türkçe uyumlu küçük harfte aranır.
+    """
     sonuc = []
     for kod, a in _aktorler().items():
         for kw in a["anahtar_kelimeler"]:
-            k = kucuk(kw.strip())
-            if not k:
+            kw = kw.strip()
+            if not kw:
                 continue
-            sonuc.append((kod, re.compile(rf"(?<!\w){re.escape(k)}(?!\w)"), len(k)))
+            duyarli = _kisaltma_mi(kw)
+            k = _tirnak(kw) if duyarli else kucuk(kw)
+            sonuc.append((kod, re.compile(rf"(?<!\w){re.escape(k)}(?!\w)"), len(k), duyarli))
     return sonuc
 
 
 def aktor_bul(metin: str) -> str | None:
     """Metinde geçen aktif aktör (en uzun anahtar eşleşmesi kazanır); yoksa None."""
-    m = kucuk(metin)
+    m, ozgun = kucuk(metin), _tirnak(metin)
     en_iyi: tuple[int, str] | None = None
-    for kod, desen, uzunluk in _aktor_desenleri():
-        if desen.search(m) and (en_iyi is None or uzunluk > en_iyi[0]):
+    for kod, desen, uzunluk, duyarli in _aktor_desenleri():
+        if desen.search(ozgun if duyarli else m) and (en_iyi is None or uzunluk > en_iyi[0]):
             en_iyi = (uzunluk, kod)
     return en_iyi[1] if en_iyi else None
 
