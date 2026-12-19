@@ -15,3 +15,17 @@ const String safModeliNotu =
     'Yön modeli geri testte saf modeli (her gün yükselir) geçemedi; yön '
     'olasılığı bilgi amaçlıdır. Aralık tahmini ve geçmiş olay istatistikleri '
     'öne çıkarılmıştır.';
+
+/// Firebase (FCM) değerleri YALNIZCA derleme zamanında verilir; google-services.json yoktur.
+///   --dart-define=FB_API_KEY=... --dart-define=FB_APP_ID=...
+///   --dart-define=FB_SENDER_ID=... --dart-define=FB_PROJECT_ID=...
+/// Dördünden biri bile boşsa Firebase/FCM tamamen kapalıdır.
+const String fbApiKey = String.fromEnvironment('FB_API_KEY');
+const String fbAppId = String.fromEnvironment('FB_APP_ID');
+const String fbSenderId = String.fromEnvironment('FB_SENDER_ID');
+const String fbProjectId = String.fromEnvironment('FB_PROJECT_ID');
+
+bool get firebaseYapilandirildi => fbApiKey.isNotEmpty &&
+    fbAppId.isNotEmpty &&
+    fbSenderId.isNotEmpty &&
+    fbProjectId.isNotEmpty;

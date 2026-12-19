@@ -47,22 +47,15 @@ rss:
 gdelt:
   url: "https://api.gdeltproject.org/api/v2/doc/doc"
   kaynak: "gdelt"
-  maks_kayit: 75
+  maks_kayit: 250         # GDELT üst sınırı; birleşik gruplarda yoğun gündem diğerlerini ezmesin
   bekleme_sn: 10          # GDELT: çağrılar arası (+0-3 sn rastgele); 429'da 60 sn bir kez geri çekilir
   # Her grup için aktorler.yaml anahtar kelimelerinden tek bir OR sorgusu kurulur.
   # Tek başına çok kısa (<3 karakter) kelimeler GDELT'te geçersizdir ve atlanır.
+  # 2026-12-19: 7 grup GitHub Actions'ta (paylaşılan IP) sık sık 429 aldı; istek sayısı 3'e indirildi.
   gruplar:
-    - ad: fed
-      aktorler: [fed, kevin_warsh]
+    - ad: merkez_bankalari
+      aktorler: [fed, kevin_warsh, ecb, christine_lagarde, pboc, pan_gongsheng, imf, kristalina_georgieva]
     - ad: tcmb
       aktorler: [tcmb, fatih_karahan]
-    - ad: ecb
-      aktorler: [ecb, christine_lagarde]
-    - ad: pboc
-      aktorler: [pboc, pan_gongsheng]
-    - ad: imf
-      aktorler: [imf, kristalina_georgieva]
-    - ad: hukumet
-      aktorler: [donald_trump, scott_bessent]
-    - ad: finans_kisileri
-      aktorler: [jamie_dimon, david_solomon, larry_fink, ray_dalio, greg_abel]
+    - ad: hukumet_finans
+      aktorler: [donald_trump, scott_bessent, jamie_dimon, david_solomon, larry_fink, ray_dalio, greg_abel]

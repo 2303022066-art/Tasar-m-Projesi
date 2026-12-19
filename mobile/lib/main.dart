@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'bildirim/bildirim_istemcisi.dart';
+import 'bildirim/bildirim_servisi.dart';
 import 'config.dart';
 import 'data/repository.dart';
 import 'providers.dart';
@@ -17,16 +19,24 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final router = yonlendiriciOlustur();
   DerinBaglantiKoprusu.baslat(router);
+  final depo = ApiGramRepository(baseUrl: apiUrl, prefs: prefs, zamanAsimi: istekZamanAsimi);
   runApp(
     ProviderScope(
       // Otomatik yeniden deneme kapalı: hata/çevrimdışı durumu hemen gösterilir.
       retry: (_, _) => null,
       overrides: [
-        repositoryProvider.overrideWithValue(
-          ApiGramRepository(baseUrl: apiUrl, prefs: prefs, zamanAsimi: istekZamanAsimi),
-        ),
+        repositoryProvider.overrideWithValue(depo),
       ],
-      child: GramAltinUygulamasi(router: router),
+      child: GramAltinUygulamasi(router: router, mesajAnahtari: mesajAnahtari),
     ),
   );
+  if (firebaseYapilandirildi) {
+    // Hatalar serviste yakalanır; uygulama bildirimsiz de çalışır.
+    BildirimServisi(
+      depo: depo,
+      istemci: FirebaseBildirimIstemcisi(),
+      git: router.go,
+      onPlanGosterici: snackBarGosterici(router.go),
+    ).baslat();
+  }
 }

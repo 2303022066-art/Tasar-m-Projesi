@@ -86,10 +86,10 @@ GoRouter yonlendiriciOlustur({String baslangic = '/fiyat'}) {
 
 /// Android derin bağlantı köprüsü (MainActivity.kt, kanal "gramaltin/deeplink").
 ///
-/// TODO(FCM): firebase_messaging eklendiğinde, bildirime dokunma olayları
-/// (FirebaseMessaging.onMessageOpenedApp ve getInitialMessage) burada
-/// `router.go(bildirimdenRota(message.data))` çağıracak; cihaz belirteci
-/// POST /devices ile kaydedilecek. Şimdilik Firebase paketi YOKTUR.
+/// FCM bildirimleri burada DEĞİL, lib/bildirim/bildirim_servisi.dart içinde
+/// bağlanır: bildirime dokunma (onMessageOpenedApp ve getInitialMessage)
+/// `router.go(bildirimdenRota(data))` çağırır, belirteç POST /devices ile
+/// kaydedilir; servis main.dart'ta yalnızca FB_* tanımları doluysa başlar.
 class DerinBaglantiKoprusu {
   static const _kanal = MethodChannel('gramaltin/deeplink');
 

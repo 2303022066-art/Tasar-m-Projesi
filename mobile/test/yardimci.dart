@@ -46,6 +46,8 @@ class SahteDepo implements GramRepository {
   @override
   Future<Sonuc<OlayDetay>> olay(int id) async =>
       Sonuc(OlayDetay.fromJson(fixture('olay_274')));
+  @override
+  Future<Sonuc<void>> cihazKaydet(String belirtec) async => const Sonuc(null);
 }
 
 Widget uygulama(GramRepository depo, {String baslangic = '/fiyat'}) {

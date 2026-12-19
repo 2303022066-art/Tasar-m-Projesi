@@ -53,5 +53,17 @@ adb shell am start -a android.intent.action.VIEW -d "gramaltin://olay/274"
 adb shell am start -a android.intent.action.VIEW -d "gramaltin://tahmin"
 ```
 
-`TODO(FCM)`: firebase_messaging eklendiğinde bildirim dokunuşu `lib/routes.dart` içindeki
-`DerinBaglantiKoprusu` yanında `bildirimdenRota` ile yönlendirilecek. Firebase paketi henüz yok.
+## Bildirimler (FCM)
+
+Push bildirimleri için dört derleme tanımı gerekir:
+
+```
+--dart-define=FB_API_KEY=... --dart-define=FB_APP_ID=... \
+--dart-define=FB_SENDER_ID=... --dart-define=FB_PROJECT_ID=...
+```
+
+`google-services.json` YOKTUR ve Google Services Gradle eklentisi kullanılmaz; Firebase
+Dart'tan bu tanımlarla başlatılır. Değerler CI'da GitHub repository variables'tan gelir.
+Dördünden biri boşsa push tamamen kapalıdır (Firebase hiç çağrılmaz, uygulama bildirimsiz
+çalışır). Belirteç `POST /devices` ile kaydedilir; bildirime dokunma `bildirimdenRota` ile
+yönlendirilir (`lib/bildirim/`).

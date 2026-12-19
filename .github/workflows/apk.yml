@@ -22,6 +22,12 @@ concurrency:
 
 env:
   API_URL: https://gram-altin-api.onrender.com
+  # Firebase istemci kimlikleri (gizli değil ama depoya da girmez): Settings → Variables.
+  # Boşsa uygulama bildirimsiz derlenir.
+  FB_API_KEY: ${{ vars.FB_API_KEY }}
+  FB_APP_ID: ${{ vars.FB_APP_ID }}
+  FB_SENDER_ID: ${{ vars.FB_SENDER_ID }}
+  FB_PROJECT_ID: ${{ vars.FB_PROJECT_ID }}
 
 jobs:
   derle:
@@ -44,7 +50,13 @@ jobs:
       - run: flutter pub get
       - run: flutter test
       - name: APK (release, debug imzalı)
-        run: flutter build apk --release --dart-define=API_URL="$API_URL"
+        run: |
+          flutter build apk --release \
+            --dart-define=API_URL="$API_URL" \
+            --dart-define=FB_API_KEY="$FB_API_KEY" \
+            --dart-define=FB_APP_ID="$FB_APP_ID" \
+            --dart-define=FB_SENDER_ID="$FB_SENDER_ID" \
+            --dart-define=FB_PROJECT_ID="$FB_PROJECT_ID"
       - name: Dosya adı ve özet
         id: ad
         run: |
@@ -58,6 +70,7 @@ jobs:
             echo "- Dosya: \`$AD\` ($BOYUT)"
             echo "- SHA-256: \`$SHA\`"
             echo "- API: $API_URL"
+            if [ -n "$FB_PROJECT_ID" ]; then echo "- Bildirim: açık (FCM)"; else echo "- Bildirim: kapalı (FB_* değişkenleri yok)"; fi
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:

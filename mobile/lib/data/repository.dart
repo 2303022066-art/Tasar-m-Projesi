@@ -35,6 +35,9 @@ abstract class GramRepository {
   Future<Sonuc<IsabetKarnesi>> isabet({int n = 30, int ufuk = 1});
   Future<Sonuc<TakvimListesi>> takvim({int gun = 30});
   Future<Sonuc<OlayDetay>> olay(int id);
+
+  /// FCM belirtecini POST /devices ile kaydeder (200/201 başarı).
+  Future<Sonuc<void>> cihazKaydet(String belirtec);
 }
 
 class ApiGramRepository implements GramRepository {
@@ -128,4 +131,29 @@ class ApiGramRepository implements GramRepository {
 
   @override
   Future<Sonuc<OlayDetay>> olay(int id) => _getir('/olaylar/$id', {}, OlayDetay.fromJson);
+
+  @override
+  Future<Sonuc<void>> cihazKaydet(String belirtec) async {
+    try {
+      final yanit = await _client
+          .post(
+            Uri.parse('$_base/devices'),
+            headers: {'Accept': 'application/json', 'Content-Type': 'application/json'},
+            body: jsonEncode({'bildirim_belirteci': belirtec, 'platform': 'android'}),
+          )
+          .timeout(zamanAsimi);
+      if (yanit.statusCode == 200 || yanit.statusCode == 201) return const Sonuc(null);
+      String mesaj = 'Sunucu hatası (${yanit.statusCode})';
+      try {
+        mesaj = Hata.fromJson(jsonDecode(utf8.decode(yanit.bodyBytes)) as Map<String, dynamic>).hata;
+      } catch (_) {}
+      throw ApiHatasi(mesaj, durumKodu: yanit.statusCode);
+    } on ApiHatasi {
+      rethrow;
+    } on TimeoutException {
+      throw const ApiHatasi('Sunucu zamanında yanıt vermedi. Lütfen tekrar deneyin.');
+    } catch (_) {
+      throw const ApiHatasi('Sunucuya ulaşılamıyor. Bağlantınızı kontrol edin.');
+    }
+  }
 }

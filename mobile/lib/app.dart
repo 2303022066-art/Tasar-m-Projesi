@@ -7,8 +7,9 @@ ThemeData get uygulamaTemasi => ThemeData(
     );
 
 class GramAltinUygulamasi extends StatelessWidget {
-  const GramAltinUygulamasi({super.key, required this.router});
+  const GramAltinUygulamasi({super.key, required this.router, this.mesajAnahtari});
   final GoRouter router;
+  final GlobalKey<ScaffoldMessengerState>? mesajAnahtari;
 
   @override
   Widget build(BuildContext context) {
@@ -16,6 +17,7 @@ class GramAltinUygulamasi extends StatelessWidget {
       title: 'Gram Altın',
       theme: uygulamaTemasi,
       routerConfig: router,
+      scaffoldMessengerKey: mesajAnahtari,
       debugShowCheckedModeBanner: false,
     );
   }
