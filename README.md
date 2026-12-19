@@ -1,5 +1,7 @@
 # Gram Altın Yön Tahmini ve Olay Uyarıları
 
+> **Projeye yeni katılıyorsan önce [Geliştirici Rehberi](docs/GELISTIRICI_REHBERI.md)'ni oku:** bağlı servisler, otomatik işler, yerel kurulum, güvenlik kuralları ve açık işler orada.
+
 ## Proje özeti
 
 Bu proje, gram altın için kısa vadeli yön tahmini üreten ve belirli olaylar (ör. önemli aktörlerin açıklamaları) gerçekleştiğinde uyarı gönderen bir üniversite tasarım projesidir. Veriler zamanlanmış hatlarla toplanır, modeller günlük olarak çalıştırılır ve sonuçlar bir Android uygulamasında gösterilir. Çıktılar yalnızca akademik amaçlıdır.
@@ -9,7 +11,7 @@ Bu proje, gram altın için kısa vadeli yön tahmini üreten ve belirli olaylar
 ```mermaid
 flowchart LR
     GA1["GitHub Actions: daily_pipeline (TSİ 05.30)"] --> ML["ml/ CLI"]
-    GA2["GitHub Actions: actor_watch (30 dk'da bir)"] --> ML
+    GA2["GitHub Actions: actor_watch (saatte 2 kez)"] --> ML
     ML --> DB[("PostgreSQL (barındırılan)")]
     ML -- "FCM bildirimi" --> FCM["Firebase Cloud Messaging"]
     API["FastAPI (salt okuma + /devices)"] --> DB
@@ -103,8 +105,8 @@ Kaynaklar: https://neon.com/docs/introduction/plans · https://neon.com/docs/int
 | Faz 1 | tamamlandı |
 | Faz 2 | tamamlandı |
 | Faz 3 | tamamlandı |
-| Faz 4 | kod tamam, barındırma bekliyor |
-| Faz 5 | bekliyor |
+| Faz 4 | tamamlandı (API Render'da, veri tabanı Neon'da) |
+| Faz 5 | sürüyor: uygulama, bildirimler ve zamanlanmış işler çalışıyor; kapanış raporu bekleniyor |
 
 ## Yasal uyarı
 
