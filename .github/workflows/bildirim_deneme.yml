@@ -1,0 +1,41 @@
+name: Bildirim denemesi (uçtan uca)
+
+# Yalnızca elle tetiklenir. Sahte olay üretmez: en son yayımlanmış GERÇEK tahmine bağlı,
+# "DENEME" etiketli tek bir bildirim kaydı yazar ve kayıtlı cihazlara gönderir.
+# Zincir: iş akışı → veri tabanı (bildirim_log) → FCM → cihaz → dokununca uygulama /tahmin
+# sayfasını açar ve veriyi API'den çeker. Tahmin başına en çok iki deneme (h=1, h=5).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aktor-tarama   # aktör taramasıyla aynı giden kutusunu kullanır; üst üste binmesin
+  cancel-in-progress: false
+
+jobs:
+  deneme:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
+      PYTHONIOENCODING: utf-8
+    steps:
+      - name: Gizli bilgiler tanımlı mı
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$FCM_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::DATABASE_URL ve FCM_SERVICE_ACCOUNT_JSON secret'ları gerekli"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-ml.txt
+      - run: pip install -r requirements-ml.txt
+      - name: Deneme bildirimi
+        shell: bash   # -o pipefail: tee çıkış kodunu yutmasın
+        run: python -m ml.notify.fcm --deneme | tee -a "$GITHUB_STEP_SUMMARY"

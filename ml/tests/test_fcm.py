@@ -55,8 +55,73 @@ def test_mesaj_govdesi_mobil_rota_ile_uyumlu():
     assert m["data"] == {"tur": "olay", "olay_id": "42"}  # bildirimdenRota → /olay/42
     assert m["notification"]["body"].startswith("Geçmiş 9")
     assert all(isinstance(v, str) for v in m["data"].values())  # FCM data yalnızca string
+    assert m["notification"]["title"] == fcm.BASLIK
     t = mesaj_govdesi(T1, Bekleyen(8, None, 5, "x"))["message"]
-    assert t["data"] == {"tur": "tahmin"}
+    assert t["data"] == {"tur": "tahmin"}  # bildirimdenRota → /tahmin
+    assert t["notification"]["title"] == fcm.BASLIK_TAHMIN
+
+
+def test_deneme_metni_yasal_uyari_ve_yon_dili_yok():
+    from datetime import date
+
+    m = fcm.deneme_metni(date(2026, 12, 18))
+    assert m.startswith("DENEME") and "18.12.2026" in m
+    assert m.endswith(fcm.YASAL)
+    for yasak in ("al", "sat", "yüksel", "düş"):
+        assert f" {yasak} " not in f" {m.lower()} "
+
+
+class DenemeImlec:
+    def __init__(self, tahminler, dolu):
+        self.tahminler, self.dolu, self.yazilan, self._son = tahminler, set(dolu), [], None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def execute(self, sql, params=None):
+        if sql.startswith("SELECT id, tarih"):
+            self._son = self.tahminler
+        elif sql.startswith("INSERT INTO bildirim_log"):
+            anahtar = (params[0], params[1])
+            if anahtar in self.dolu:
+                self._son = None
+            else:
+                self.dolu.add(anahtar)
+                self.yazilan.append(params)
+                self._son = (100 + len(self.yazilan),)
+
+    def fetchall(self):
+        return self._son
+
+    def fetchone(self):
+        return self._son
+
+
+class DenemeBaglanti:
+    def __init__(self, imlec):
+        self.imlec = imlec
+
+    def cursor(self):
+        return self.imlec
+
+
+def test_deneme_kaydi_once_h1_sonra_h5_sonra_hata():
+    from datetime import date
+
+    import pytest
+
+    d = date(2026, 12, 18)
+    im = DenemeImlec([(11, d, 1), (12, d, 5)], dolu=[])
+    b = DenemeBaglanti(im)
+    assert fcm.deneme_kaydi_yaz(b) == 101 and im.yazilan[-1][:3] == (11, 1, fcm.deneme_metni(d))
+    assert fcm.deneme_kaydi_yaz(b) == 102 and im.yazilan[-1][:2] == (12, 5)
+    with pytest.raises(RuntimeError, match="zaten kullanıldı"):
+        fcm.deneme_kaydi_yaz(b)
+    with pytest.raises(RuntimeError, match="tahmin yok"):
+        fcm.deneme_kaydi_yaz(DenemeBaglanti(DenemeImlec([], dolu=[])))
 
 
 def test_gecersiz_belirtec_ayrimi():

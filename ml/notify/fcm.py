@@ -2,6 +2,7 @@
 kayıtları kayıtlı cihazlara yollar.
 
     python -m ml.notify.fcm [--kuru]
+    python -m ml.notify.fcm --deneme   # uçtan uca deneme: son tahmine bağlı tek bildirim
 
 * Servis hesabı JSON'u yalnızca FCM_SERVICE_ACCOUNT_JSON ortam değişkeninden okunur
   (GitHub Secret). Depoya, loga ve mobil uygulamaya girmez.
@@ -10,6 +11,9 @@ kayıtları kayıtlı cihazlara yollar.
 * Bekleyen = kuru_calistirma=false, alici_sayisi=0 ve son BEKLEME_SAAT içinde yazılmış.
   Kayıtlı cihaz yoksa kayıt bekler; pencere dolunca bayatlar (eski olay bildirilmez).
 * FCM "UNREGISTERED" (404) ya da geçersiz belirteç (400) → belirteç cihaz tablosundan silinir.
+* --deneme (yalnızca elle tetiklenen `bildirim_deneme.yml`): sahte olay ÜRETMEZ; en son
+  yayımlanmış gerçek tahmine bağlı, "DENEME" etiketli bir kayıt yazar ve onu gönderir.
+  Dokununca uygulama tahmin sayfasını açar ve veriyi API'den çeker (yönerge Faz 5 senaryosu).
 """
 
 from __future__ import annotations
@@ -33,6 +37,8 @@ KAPSAM = "https://www.googleapis.com/auth/firebase.messaging"
 GONDER_URL = "https://fcm.googleapis.com/v1/projects/{proje}/messages:send"
 BEKLEME_SAAT = 6
 BASLIK = "Gram altın · olay uyarısı"
+BASLIK_TAHMIN = "Gram altın · günlük tahmin"
+YASAL = "Bu içerik yatırım tavsiyesi değildir."
 ZAMAN_ASIMI = (10, 30)
 
 
@@ -50,7 +56,7 @@ def mesaj_govdesi(belirtec: str, b: Bekleyen) -> dict:
     return {
         "message": {
             "token": belirtec,
-            "notification": {"title": BASLIK, "body": b.mesaj},
+            "notification": {"title": BASLIK if b.olay_id else BASLIK_TAHMIN, "body": b.mesaj},
             "data": veri,
             "android": {"priority": "high"},
         }
@@ -167,6 +173,42 @@ def servis_hesabi() -> dict | None:
         raise RuntimeError("FCM_SERVICE_ACCOUNT_JSON geçerli JSON değil") from None
 
 
+def deneme_metni(tarih) -> str:
+    return (
+        f"DENEME (uçtan uca test): {tarih:%d.%m.%Y} tarihli günlük tahmin yayımlandı; "
+        f"ayrıntı için dokunun. {YASAL}"
+    )
+
+
+def deneme_kaydi_yaz(conn: psycopg.Connection) -> int:
+    """En son gerçek tahmine bağlı bir deneme kaydı yazar; id döner. Commit çağırana aittir.
+
+    UNIQUE(tahmin_id, h, kuru_calistirma) gereği tahmin başına ufuk başına bir deneme olur;
+    ikisi de kullanıldıysa bir sonraki günlük tahmin beklenir.
+    """
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT id, tarih, ufuk_gun FROM tahmin "
+            "WHERE tarih = (SELECT max(tarih) FROM tahmin) ORDER BY ufuk_gun"
+        )
+        tahminler = cur.fetchall()
+        if not tahminler:
+            raise RuntimeError("Yayımlanmış tahmin yok; önce günlük hat çalışmalı")
+        for tahmin_id, tarih, h in tahminler:
+            cur.execute(
+                "INSERT INTO bildirim_log (tahmin_id, h, kuru_calistirma, mesaj) "
+                "VALUES (%s, %s, false, %s) "
+                "ON CONFLICT (tahmin_id, h, kuru_calistirma) DO NOTHING RETURNING id",
+                (tahmin_id, h, deneme_metni(tarih)),
+            )
+            r = cur.fetchone()
+            if r:
+                return r[0]
+    raise RuntimeError(
+        "Son tahmin için deneme bildirimleri zaten kullanıldı; yarınki tahmini bekleyin"
+    )
+
+
 def gonder_calistir(conn: psycopg.Connection, kuru: bool) -> dict[str, int] | None:
     """Servis hesabı yoksa None (bildirim kapalı); varsa bekleyenleri gönderir."""
     hesap = servis_hesabi()
@@ -180,11 +222,25 @@ def main() -> int:
     gunluk_ayarla()
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--kuru", action="store_true", help="gönderme, yalnızca say")
+    ap.add_argument(
+        "--deneme", action="store_true", help="son tahmine bağlı deneme bildirimi yaz ve gönder"
+    )
     a = ap.parse_args()
+    if a.deneme and a.kuru:
+        ap.error("--deneme ve --kuru birlikte kullanılamaz")
     with baglan() as conn:
+        if a.deneme:
+            if servis_hesabi() is None:
+                ap.error("--deneme için FCM_SERVICE_ACCOUNT_JSON gerekli")
+            kayit = deneme_kaydi_yaz(conn)
+            conn.commit()  # giden kutusu: önce kayıt kalıcı olur, sonra gönderilir
+            print(f"Deneme kaydı yazıldı: bildirim_log.id={kayit}")
         ozet = gonder_calistir(conn, a.kuru)
         conn.commit()
     print(f"FCM: {ozet}")
+    if a.deneme and (ozet is None or ozet["basarili"] == 0):
+        print("Deneme bildirimi hiçbir cihaza ulaşmadı (kayıtlı cihaz var mı?)")
+        return 1
     return 0
 
 
