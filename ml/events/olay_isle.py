@@ -5,8 +5,9 @@
 * Canlı olay: etkili_tarih son fiyat gününün ötesinde olabilir. Fiyat serisinin indeksi
   gelecekteki TR iş günleriyle (NaN değerli) uzatılır; motor yalnızca gerçekleşmiş getirileri
   (NaN olmayan) kullanır, bu yüzden sızıntı olmaz.
-* Bildirim: yalnızca `onemli` olaylar (canlı) için `bildirim_log`'a yazılır; hiçbir şey
-  GÖNDERİLMEZ (FCM Faz 5). Katalog (geçmiş) olaylarda bildirim kaydı asla yazılmaz.
+* Bildirim: yalnızca `onemli` olaylar (canlı) için `bildirim_log`'a yazılır. Gönderim burada
+  yapılmaz: commit'ten sonra ml.notify.fcm giden kutusu gönderir. Katalog (geçmiş)
+  olaylarda bildirim kaydı asla yazılmaz.
 * Model olasılığına bağlı bildirimler esikler.yaml `bildirim.model_olasilik_bildirimi`
   bayrağıyla kapalıdır; bu modül yalnızca olay motoru bildirimi üretir.
 * Bu modül commit YAPMAZ; işlem sahibi çağırandır.
@@ -170,7 +171,7 @@ def olay_isle(
                 (olay_id, kuru, mesaj),
             )
             loglandi = cur.fetchone() is not None
-        # Kuru modda ya da değilse: gerçek gönderim yok (FCM Faz 5).
+        # Gönderim commit'ten sonra ml.notify.fcm (giden kutusu) ile yapılır.
     return {
         "olay_id": olay_id,
         "tur_kod": tur_kod,

@@ -4,7 +4,8 @@
 
 Her kaynak `durum.kaynak` içinde çalışır; bozuk kaynak atlanır. Yalnızca başlık, özet ve
 bağlantı saklanır (tam metin çekilmez). Önemli haber = aktör + tür + |duygu| >= eşik.
-Bildirim yalnızca bildirim_log'a yazılır (gönderim Faz 5); --kuru ile kuru_calistirma=true.
+Bildirim bildirim_log'a yazılır; kuru değilse çalışma sonunda ml.notify.fcm ile gönderilir
+(giden kutusu). --kuru ile kuru_calistirma=true ve gönderim yok.
 RSS her çalışmada; GDELT otomatik modda yalnızca UTC dakikası < 30 olan çalışmada (iş akışı
 --gdelt her|yok ile tetikleyen cron'a göre seçer).
 TCMB PPK takvim tetikleyicisi: TCMB'nin PPK RSS akışı güncellenmiyor (son kayıt 2025-12).
@@ -522,6 +523,22 @@ def ozet_yaz(
     return "\n".join(sat)
 
 
+def bildirimleri_gonder(kuru: bool) -> str:
+    """Giden kutusu: commit edilmiş gerçek bildirim kayıtlarını FCM ile gönderir."""
+    if kuru:
+        return "FCM: kuru çalıştırma, gönderim yok"
+    from ml.notify import fcm
+
+    try:
+        with baglan() as conn:
+            ozet = fcm.gonder_calistir(conn, kuru=False)
+            conn.commit()
+    except Exception as e:  # noqa: BLE001 — gönderim hatası taramayı düşürmez
+        log.error("FCM gönderimi başarısız: %s", type(e).__name__)
+        return f"FCM: hata ({type(e).__name__})"
+    return "FCM: servis hesabı yok, gönderim kapalı" if ozet is None else f"FCM: {ozet}"
+
+
 def main() -> int:
     durum.gunluk_ayarla()
     ap = argparse.ArgumentParser(description=__doc__)
@@ -537,6 +554,7 @@ def main() -> int:
     kuru = a.kuru or bool(yukle("esikler")["bildirim"]["kuru_calistirma"])
     kd, sayaclar, gdelt_notu = calistir(a.saat, kuru, a.gdelt)
     metin = ozet_yaz(kd, sayaclar, a.saat, kuru, gdelt_notu)
+    metin += "\n" + bildirimleri_gonder(kuru)
     print(metin)
     dosya = os.environ.get("GITHUB_STEP_SUMMARY")
     if dosya:
