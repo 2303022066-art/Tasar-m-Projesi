@@ -82,7 +82,7 @@ Bütün servisler ücretsiz katmanda. Hesapların sahibi proje sahibi; kart bilg
 | **yfinance** | Ons altın (GC=F), USD/TRY yedeği, DXY, VIX, S&P 500, XLF, WTI petrol | Anahtarsız. |
 | **GPR endeksi** | Jeopolitik risk (Caldara–Iacoviello) | Anahtarsız, haftalık dosya. |
 | **RSS akışları** | Fed, ECB, TCMB duyuruları | `config/kaynaklar.yaml` |
-| **GDELT** | Haber taraması (17 aktör, 3 sorgu) | Anahtarsız. Sık sık hız sınırına (429) takılır; hat bunu tolere eder. |
+| **GDELT** | Dünya basını taraması: 15 dakikada bir yayımlanan GKG ham dosyaları (İngilizce akış ve çeviri akışının Türkçe kaynakları) | Anahtarsız, istek sınırı yok. Arama API'si (DOC API) GitHub IP'lerinden hep 429 verdiği için 19.12.2026'da bırakıldı. İşlenen dosyalar Actions önbelleğinde tutulur. Süzgeçler `config/kaynaklar.yaml` › `gdelt`. |
 | **FinBERT** | Haber başlığı duygu skoru | Hugging Face `ProsusAI/finbert`, CPU'da çalışır, Actions'ta önbelleğe alınır. |
 
 ### GitHub Secrets ve Variables
@@ -159,7 +159,7 @@ Bildirimli derleme için dört `FB_*` tanımı da gerekir (`mobile/README.md`). 
 |---|---|---|
 | `ci.yml` | Her push ve PR | Ruff, OpenAPI doğrulama, pytest, şemanın PostgreSQL 18.7'de kurulması, gitleaks gizli bilgi taraması, Flutter analyze + test. **Dört işin de yeşil olması gerekir.** |
 | `daily_pipeline.yml` ("Günlük hat") | Her gün 02.30 UTC (TSİ 05.30; GitHub genelde 30–40 dk geciktirir) | Veri çeker → gram türetir → 1 ve 5 günlük tahmin yazar → gerçekleşen getirileri doldurur → piyasa kaynaklı olay kataloğunu günceller |
-| `actor_watch.yml` ("Aktör ve olay taraması") | 20 dakikada bir: `:07` (RSS + GDELT), `:27`, `:47` (yalnızca RSS) | Haberleri çeker → FinBERT → aktör/tür sınıflandırma → önemli olay → benzer olay motoru → bildirim kaydı ve (açıksa) FCM gönderimi. TCMB PPK günlerinde takvimden karar adayı oluşturur, yönü EVDS'den belirler. |
+| `actor_watch.yml` ("Aktör ve olay taraması") | 20 dakikada bir (`:07`, `:27`, `:47`); her çalışmada RSS ve GDELT GKG | Haberleri çeker → FinBERT → aktör/tür sınıflandırma → önemli olay → benzer olay motoru → bildirim kaydı ve (açıksa) FCM gönderimi. TCMB PPK günlerinde takvimden karar adayı oluşturur, yönü EVDS'den belirler. |
 | `apk.yml` ("Android APK") | `mobile/` değişince ya da elle | Testleri çalıştırır, release APK derler (debug imzalı), Actions sayfasına 30 gün saklanan dosya olarak yükler |
 
 Elle çalıştırmak için: Actions → iş akışı → **Run workflow**, ya da `gh workflow run daily_pipeline.yml`.
@@ -195,7 +195,7 @@ Model olasılığına bağlı bildirim (yönergedeki 0,60/0,40 kuralı) bilinçl
 | Konu | Açıklama |
 |---|---|
 | Render uykusu | Ücretsiz plan 15 dk boşta kalınca uyur; ilk istek ~20–50 sn. Uygulama bu sırada son önbelleği gösterir. |
-| GDELT 429 | Paylaşılan GitHub IP'lerinde sık hız sınırı; bazı çalışmalarda bazı sorgular atlanır. |
+| GDELT süzgeci | Başlıkta izlenen aktör aranır; Trump için başlıkta ekonomi kelimesi de gerekir. Kural tabanlı olduğu için ilgisiz bir başlık arada geçebilir ya da ilgili bir haber kaçabilir; kelime listesi `config/kaynaklar.yaml`'da. |
 | TCMB karar yönü | EVDS'de günlük politika faizi serisi yok; fonlama maliyeti vekili 2024 sonrası 29 kararın 26'sını doğru buluyor. |
 | GPR | Son haftaların değerleri sonradan revize edilebiliyor; geri testte küçük bir iyimserlik payı yaratır. |
 | Gram fiyatı | "Prim hariç teorik gram" (ons × USD/TRY ÷ 31,1035). Kapalıçarşı fiyatı değil; yurt içi prim (medyan ~%0,9) hariç. |

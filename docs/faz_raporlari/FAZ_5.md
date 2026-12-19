@@ -14,7 +14,7 @@
 | Derin bağlantı | ✅ | `gramaltin://olay/<id>`, `gramaltin://tahmin` ve bildirim verisi `{"tur": "olay", "olay_id": ...}` / `{"tur": "tahmin"}` |
 | Debug ve release APK | ✅ | Debug: yerelde. Release: GitHub Actions `apk.yml`, 52,5 MB, 30 gün saklanan artifact. Herkese açık Release yayımlanmıyor (ekip kararı, 19.12.2026). |
 | `daily_pipeline.yml` canlıda | ✅ | Her gün UTC 02.30 (TSİ 05.30); §5 |
-| `actor_watch.yml` canlıda | ✅ | 20 dakikada bir; GDELT saatte bir (§4) |
+| `actor_watch.yml` canlıda | ✅ | 20 dakikada bir; her çalışmada RSS ve GDELT GKG (§4, §6) |
 | Kuru çalıştırma kapatılarak gerçek bildirim | ✅ | `config/esikler.yaml` → `kuru_calistirma: false` ve GitHub Variable `BILDIRIM_KURU_CALISTIRMA=false` (19.12.2026). İş kaydı: "Kuru çalıştırma: kapalı (gerçek bildirim)". |
 | Elle tetiklenen uçtan uca deneme | ✅ | `bildirim_deneme.yml` ve `python -m ml.notify.fcm --deneme` (§3) |
 
@@ -85,7 +85,7 @@ Yönergedeki zincir: elle tetiklenen iş akışı → veri tabanı → API → u
 
 - **Sonuç:** Bir haberin yayımlanmasıyla bildirimin gelmesi arasındaki süre, iki tarama arasındaki boşluk artı çalışma süresi kadar. Bu süre ölçülen dönemde çoğu zaman 60 dakikayı aşıyordu.
 - **Sebep:** GitHub, ücretsiz zamanlanmış işleri yoğunlukta geciktiriyor ve bir kısmını hiç başlatmıyor; bunu belgelerinde de belirtiyor.
-- **Önlem:** Zamanlama 30 dakikadan **20 dakikaya** indirildi (`:07` RSS + GDELT, `:27` ve `:47` yalnızca RSS).
+- **Önlem:** Zamanlama 30 dakikadan **20 dakikaya** indirildi (`:07`, `:27`, `:47`; her çalışmada RSS ve GDELT GKG). GDELT artık istek sınırına takılmadığı için uzun beklemeler de kalktı (§6).
 - **Neden 15 değil:**
   - Neon ücretsiz planında ayda 100 CU-saat kotası var ve her tarama veri tabanını en az 5 dakika uyanık tutuyor.
   - Kota aşılırsa veri tabanı ay sonuna kadar duruyor.
@@ -112,8 +112,13 @@ gh run list -R 2303022066-art/Tasar-m-Projesi -w daily_pipeline.yml -L 5
 
 ## 6. Kaynak durumu ve bilinen sınırlamalar
 
-- **Haber hacmi düşük:** Tarama 18.12'de gerçekten çalışmaya başladığından beri resmî kaynaklarda tek yeni duyuru çıktı (ECB, 18.12). Fed, ECB ve TCMB seyrek yayın yapıyor; bu beklenen bir durum.
-- **GDELT, GitHub sunucularından neredeyse hiç çalışmıyor:** Ölçülen her denemede istek sınırına (429) takıldı. Paylaşılan GitHub IP'leri GDELT'in IP başına sınırına giriyor olmalı. Kod hatayı yakalayıp devam ediyor, tarama düşmüyor. Pratikte haber kaynağı şimdilik resmî RSS akışları.
+- **Resmî kaynaklar seyrek yayın yapıyor:** Tarama 18.12'de gerçekten çalışmaya başladığından beri Fed, ECB ve TCMB akışlarında tek yeni duyuru çıktı (ECB, 18.12). Haber hacmini artık GDELT taşıyor.
+- **GDELT sorunu çözüldü (19.12.2026):**
+  - **Sorun:** GDELT'in arama API'si (DOC API), GitHub sunucularından yapılan her denemede istek sınırına (429) takılıyordu; paylaşılan GitHub IP'leri GDELT'in IP başına sınırına giriyordu.
+  - **Çözüm:** Okuyucu, GDELT'in her 15 dakikada düz dosya olarak yayımladığı GKG ham dosyalarına geçirildi; bu dosyalarda istek sınırı yok. İngilizce akışın yanında çeviri akışından Türkçe kaynaklar da alınıyor. İşlenen dosyaların adları Actions önbelleğinde tutuluyor, her tarama yalnızca yeni dosyaları indiriyor.
+  - **Süzgeç:** Başlıkta izlenen aktör aranıyor; Trump için başlıkta ekonomi kelimesi de gerekiyor. Aynı başlığın kopyaları 2 gün içinde tek kayıt.
+  - **İlk canlı çalışma:** 17 dosya indirildi, hiç hata yok; 14 uygun başlıktan 12'si yeni haber olarak yazıldı (IMF, Fed, Bessent, Trump'ın ticaret haberleri, TCMB'nin 2027 PPK takvimi). Haberler API'den uygulamaya geliyor. İkinci çalışma yalnızca 2 yeni dosya indirdi.
+  - **Ek düzeltme:** Aktör eşleştirmede "Fed" artık harf duyarlı. Daha önce "fed-up FedEx driver" başlığı Fed sayılıyordu.
 - **Yahoo Finance haberleri eklenmedi:** Altın için dönen haberlerin çoğu tık tuzağı içerikti; örneğin başlığında Scott Bessent geçen bir "zengin olma" yazısı yanlış "önemli olay" üretirdi. Ayrıca bu resmî bir API değil (19.12.2026).
 - **Yapay zekâ yorumu (LLM) yok:** Yorumlar şablonla üretiliyor. Yönerge LLM destekli yorumu bahar dönemine bırakıyor; ekip şablonla devam kararı verdi (19.12.2026). Haber duygu skoru için FinBERT kullanılıyor.
 - **Ücretsiz Render servisi:** 15 dakika istek almazsa uyuyor; ilk istek 17–22 saniye sürüyor. Bu sırada uygulama "Sunucu uyanıyor olabilir" mesajını ve önbelleği gösteriyor.
