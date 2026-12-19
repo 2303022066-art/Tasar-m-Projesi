@@ -1,10 +1,13 @@
 name: Aktör ve olay taraması
 
-# 30 dakikada bir (RSS her çalışmada, GDELT saatte bir — actor_watch --gdelt otomatik).
-# Bildirim hedefi en geç 60 dk (FOG-02). Zamanlamalar GitHub yoğunluğunda gecikebilir.
+# 30 dakikada bir: RSS her çalışmada, GDELT yalnızca saat başı zamanlamasında (saatte bir).
+# GDELT kararı başlama dakikasına göre değil, çalışmayı hangi cron'un tetiklediğine göre
+# verilir: GitHub zamanlanmış işleri sık sık 20-40 dk geciktiriyor.
+# Bildirim hedefi en geç 60 dk (FOG-02).
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "7 * * * *"    # RSS + GDELT
+    - cron: "37 * * * *"   # yalnızca RSS
   workflow_dispatch:
     inputs:
       saat:
@@ -62,8 +65,16 @@ jobs:
           key: ${{ runner.os }}-finbert-v1
       - name: Tarama
         if: steps.kontrol.outputs.hazir == 'true'
+        env:
+          TETIKLEYEN_CRON: ${{ github.event.schedule }}
+          SAAT_GIRDISI: ${{ github.event.inputs.saat }}
         run: |
           KURU=--kuru
           if [ "$BILDIRIM_KURU_CALISTIRMA" = "false" ]; then KURU=; fi
-          echo "Kuru çalıştırma: ${KURU:-kapalı (gerçek bildirim)}"
-          python -m ml.pipeline.actor_watch $KURU --saat "${{ github.event.inputs.saat || '2' }}"
+          GDELT=her
+          if [ "$TETIKLEYEN_CRON" = "37 * * * *" ]; then GDELT=yok; fi
+          # Elle girilen değer kabuğa doğrudan gömülmez; yalnızca sayı kabul edilir.
+          SAAT="${SAAT_GIRDISI:-2}"
+          case "$SAAT" in ''|*[!0-9.]*) echo "::error::saat sayı olmalı"; exit 1;; esac
+          echo "Kuru çalıştırma: ${KURU:-kapalı (gerçek bildirim)} | GDELT: $GDELT | saat: $SAAT"
+          python -m ml.pipeline.actor_watch $KURU --saat "$SAAT" --gdelt "$GDELT"
