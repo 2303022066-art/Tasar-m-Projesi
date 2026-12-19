@@ -5,7 +5,12 @@
 Her kaynak `durum.kaynak` içinde çalışır; bozuk kaynak atlanır. Yalnızca başlık, özet ve
 bağlantı saklanır (tam metin çekilmez). Önemli haber = aktör + tür + |duygu| >= eşik.
 Bildirim yalnızca bildirim_log'a yazılır (gönderim Faz 5); --kuru ile kuru_calistirma=true.
-RSS her çalışmada; GDELT otomatik modda yalnızca UTC dakikası < 30 olan (saat başı) çalışmada.
+RSS her çalışmada; GDELT otomatik modda yalnızca UTC dakikası < 30 olan çalışmada (iş akışı
+--gdelt her|yok ile tetikleyen cron'a göre seçer).
+TCMB PPK takvim tetikleyicisi: TCMB'nin PPK RSS akışı güncellenmiyor (son kayıt 2025-12).
+Takvimdeki PPK toplantısının saati geçtiyse ve o gün için ne PPK haberi ne de karar olayı
+varsa, takvimdeki resmî kayıttan bir karar adayı (haber.kaynak = rss:tcmb_ppk) oluşturulur;
+yönü yine EVDS belirler.
 İSTİSNA (resmî karar): TCMB PPK kararı haberleri (kaynaklar.yaml `tcmb_ppk_karari: true`) duygu
 eşiğinden MUAF önemli sayılır; tür başlıktan değil EVDS serisinden belirlenir
 (ml/events/tcmb_karar).
@@ -22,7 +27,7 @@ import random
 import time
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import feedparser
@@ -270,6 +275,58 @@ def haberleri_isle(
     return baglam
 
 
+def ppk_takvim_secimi(
+    toplantilar: list[tuple[date, datetime, str, str | None]],
+    haber_gunleri: set[date],
+    olay_gunleri: set[date],
+    simdi: datetime,
+    gun: int = tcmb_karar.PENCERE_GUN,
+) -> list[Haber]:
+    """Saati geçmiş, son `gun` gündeki ve henüz haberi/olayı olmayan PPK toplantıları (saf).
+
+    toplantilar: (tarih, zaman [tz-aware], başlık, kaynak_url).
+    """
+    alt = simdi - timedelta(days=gun)
+    sonuc = []
+    for tarih, zaman, baslik, url in toplantilar:
+        if zaman is None or not (alt <= zaman <= simdi):
+            continue
+        if tarih in haber_gunleri or tarih in olay_gunleri:
+            continue
+        # Takvim URL'si yıllık sayfa; aynı yıl içindeki toplantılar tarih parçasıyla ayrılır.
+        u = f"{url}#{tarih.isoformat()}" if url else None
+        sonuc.append(Haber(PPK_KAYNAK, baslik, None, u, zaman.astimezone(UTC), "tr"))
+    return sonuc
+
+
+def takvim_ppk_haberleri(conn: psycopg.Connection, simdi: datetime) -> list[Haber]:
+    alt = simdi - timedelta(days=tcmb_karar.PENCERE_GUN + 1)
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT t.tarih, t.zaman, t.baslik, t.kaynak_url FROM takvim t "
+            "JOIN aktor a ON a.id = t.aktor_id "
+            "WHERE a.kod = 'tcmb' AND t.tip = 'toplanti' AND t.baslik ILIKE '%%PPK%%' "
+            "AND t.zaman BETWEEN %s AND %s",
+            (alt, simdi),
+        )
+        toplantilar = cur.fetchall()
+        if not toplantilar:
+            return []
+        cur.execute(
+            "SELECT DISTINCT (yayin_zamani AT TIME ZONE 'Europe/Istanbul')::date FROM haber "
+            "WHERE kaynak = %s AND yayin_zamani >= %s",
+            (PPK_KAYNAK, alt - timedelta(days=1)),
+        )
+        haber_gunleri = {r[0] for r in cur.fetchall()}
+        cur.execute(
+            "SELECT DISTINCT o.tarih FROM olay o JOIN olay_turu tt ON tt.id = o.tur_id "
+            "WHERE tt.kod LIKE 'tcmb_faiz_%%' AND o.tarih >= %s",
+            (alt.date() - timedelta(days=1),),
+        )
+        olay_gunleri = {r[0] for r in cur.fetchall()}
+    return ppk_takvim_secimi(toplantilar, haber_gunleri, olay_gunleri, simdi)
+
+
 def _olay_al(
     conn: psycopg.Connection,
     h: Haber,
@@ -402,6 +459,14 @@ def calistir(
                 conn.commit()
             if kd.durumlar.get(ad) == durum.ATLANDI:
                 conn.rollback()
+        ad = "tcmb_karar/takvim"
+        with kd.kaynak(ad):
+            h = takvim_ppk_haberleri(conn, datetime.now(UTC))
+            pencere_saat = 24.0 * (tcmb_karar.PENCERE_GUN + 1)
+            baglam = haberleri_isle(conn, h, kuru, pencere_saat, sayaclar[ad], baglam, ppk=True)
+            conn.commit()
+        if kd.durumlar.get(ad) == durum.ATLANDI:
+            conn.rollback()
         ad = "tcmb_karar/evds"
         with kd.kaynak(ad):
             baglam = tcmb_yeniden_dene(conn, kuru, sayaclar[ad], baglam)
