@@ -7,6 +7,13 @@ plugins {
 android {
     namespace = "com.gramaltin.uygulama"
     compileSdk = flutter.compileSdkVersion
+
+    // Release derlemesindeki otomatik lint (lintVitalAnalyzeRelease), firebase_core
+    // eklentisini incelerken kendi içinde çöküyor ("this is a bug in lint", 2026-12-19).
+    // Kod denetimi flutter analyze ile CI'da yapılır.
+    lint {
+        checkReleaseBuilds = false
+    }
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
