@@ -460,44 +460,42 @@ def calistir(
     timespan = f"{max(1, int(-(-saat // 1)))}h"
     gdelt_var, gdelt_not = gdelt_calissin_mi(gdelt_modu, datetime.now(UTC))
     log.info("GDELT modu: %s", gdelt_not)
-    with baglan() as conn:
-        for k in kay["rss"]:
-            ad = f"rss/{k['ad']}"
-            with kd.kaynak(ad):
-                h = rss_cek(k, http)
+    # Bağlantı kaynak başına açılır ve web isteği SÜRERKEN tutulmaz: yavaş/erişilemeyen bir
+    # kaynak (TCMB sitesi, GDELT 429 beklemeleri) dakikalarca sürebilir; Neon boşta kalan
+    # bağlantıyı bu sürede kapatıyor ("AdminShutdown"), tek bağlantı tüm taramayı düşürüyordu.
+    for k in kay["rss"]:
+        ad = f"rss/{k['ad']}"
+        with kd.kaynak(ad):
+            h = rss_cek(k, http)
+            with baglan() as conn:
                 baglam = haberleri_isle(
                     conn, h, kuru, saat, sayaclar[ad], baglam, ppk=bool(k.get("tcmb_ppk_karari"))
                 )
                 conn.commit()
-            if kd.durumlar.get(ad) == durum.ATLANDI:
-                conn.rollback()
-        ad = "tcmb_karar/takvim"
-        with kd.kaynak(ad):
+    ad = "tcmb_karar/takvim"
+    with kd.kaynak(ad):
+        with baglan() as conn:
             h = takvim_ppk_haberleri(conn, datetime.now(UTC))
             pencere_saat = 24.0 * (tcmb_karar.PENCERE_GUN + 1)
             baglam = haberleri_isle(conn, h, kuru, pencere_saat, sayaclar[ad], baglam, ppk=True)
             conn.commit()
-        if kd.durumlar.get(ad) == durum.ATLANDI:
-            conn.rollback()
-        ad = "tcmb_karar/evds"
-        with kd.kaynak(ad):
+    ad = "tcmb_karar/evds"
+    with kd.kaynak(ad):
+        with baglan() as conn:
             baglam = tcmb_yeniden_dene(conn, kuru, sayaclar[ad], baglam)
             conn.commit()
-        if kd.durumlar.get(ad) == durum.ATLANDI:
-            conn.rollback()
-        if gdelt_var:
-            g = kay["gdelt"]
-            gh = gdelt_oturumu()
-            for i, grup in enumerate(g["gruplar"]):
-                ad = f"gdelt/{grup['ad']}"
-                if i:
-                    time.sleep(g["bekleme_sn"] + random.uniform(0, 3))
-                with kd.kaynak(ad):
-                    h = gdelt_cek(grup, g, gh, timespan)
+    if gdelt_var:
+        g = kay["gdelt"]
+        gh = gdelt_oturumu()
+        for i, grup in enumerate(g["gruplar"]):
+            ad = f"gdelt/{grup['ad']}"
+            if i:
+                time.sleep(g["bekleme_sn"] + random.uniform(0, 3))
+            with kd.kaynak(ad):
+                h = gdelt_cek(grup, g, gh, timespan)
+                with baglan() as conn:
                     baglam = haberleri_isle(conn, h, kuru, saat, sayaclar[ad], baglam)
                     conn.commit()
-                if kd.durumlar.get(ad) == durum.ATLANDI:
-                    conn.rollback()
     return kd, sayaclar, gdelt_not
 
 
