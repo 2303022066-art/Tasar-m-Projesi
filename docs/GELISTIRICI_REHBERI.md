@@ -3,7 +3,7 @@
 Bu belge projeye yeni katılan ekip arkadaşı içindir. Projenin nerede durduğunu, hangi servislere bağlı olduğunu, nasıl çalıştığını ve nasıl geliştirme yapılacağını tek yerde toplar.
 
 **Son güncelleme:** 19.12.2026
-**Durum:** Faz 0–4 tamamlandı ve onaylandı. Faz 5 (mobil uygulama ve bildirimler) çalışıyor, kapanış raporu bekleniyor (§10).
+**Durum:** Faz 0–4 tamamlandı ve onaylandı. Faz 5 (mobil uygulama ve bildirimler) canlıda; rapor: `docs/faz_raporlari/FAZ_5.md`. Açık kalan iki ölçüt zamana bağlı (§10).
 
 > Bu belgede hiçbir gizli bilgi (parola, API anahtarı, bağlantı dizesi) yoktur ve olmamalıdır. Gizli değerler yalnızca `.env` dosyasında (depoya girmez) ve GitHub Secrets'ta durur.
 
@@ -204,7 +204,8 @@ Model olasılığına bağlı bildirim (yönergedeki 0,60/0,40 kuralı) bilinçl
 
 ## 10. Açık işler
 
-- [ ] **Faz 5 kapanışı:** Hatların en az 3 ardışık gün (19–21.12.2026) sorunsuz çalıştığının kayıtları ve `docs/faz_raporlari/FAZ_5.md`.
+- [ ] **Faz 5 kapanışı:** 20 ve 21.12.2026 günlük çalışmalarını FAZ_5 §5'e eklemek (3 günlük log) ve 20 dakikalık taramada bildirim gecikmesini yeniden ölçmek (FAZ_5 §4).
+- [ ] Ay sonunda Neon panelinden CU-saat kullanımını kontrol etmek (ücretsiz kota ayda 100; aşılırsa veri tabanı ay sonuna kadar durur).
 - [x] Gerçek bildirimlerin açılması (§7) — 19.12.2026.
 - [ ] APK'nın herkese açık GitHub Release olarak yayımlanıp yayımlanmayacağı kararı. APK içinde Firebase istemci kimlikleri var; bunlar gizli anahtar değil ama yayımlama kararı ekibe ait.
 - [ ] 2028 takvimi (PPK, FOMC, ABD veri açıklamaları) için `config/katalog/` güncellemesi.

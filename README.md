@@ -106,7 +106,7 @@ Kaynaklar: https://neon.com/docs/introduction/plans · https://neon.com/docs/int
 | Faz 2 | tamamlandı |
 | Faz 3 | tamamlandı |
 | Faz 4 | tamamlandı (API Render'da, veri tabanı Neon'da) |
-| Faz 5 | sürüyor: uygulama, bildirimler ve zamanlanmış işler çalışıyor; kapanış raporu bekleniyor |
+| Faz 5 | [rapor](docs/faz_raporlari/FAZ_5.md): teslimler canlıda, gerçek bildirim açık, uçtan uca senaryo geçti; 3 günlük log 21.12'de dolacak, 60 dk bildirim ölçütü 20 dk zamanlamayla yeniden ölçülüyor |
 
 ## Yasal uyarı
 
