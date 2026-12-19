@@ -31,3 +31,32 @@ def test_gdelt_modu(mod, dk, beklenen):
     calissin, not_ = gdelt_calissin_mi(mod, _t(dk))
     assert calissin is beklenen
     assert not_
+
+
+def test_gdelt_makaleleri_dil_ve_baslikta_aktor_suzgeci():
+    from ml.pipeline.actor_watch import gdelt_makaleleri
+
+    def m(baslik, dil):
+        return {
+            "title": baslik,
+            "language": dil,
+            "url": "https://x",
+            "seendate": "20261219T113000Z",
+        }
+
+    veri = {
+        "articles": [
+            m("Fed holds rates steady as Warsh signals patience", "English"),
+            m("Merkez Bankası faiz kararını açıkladı", "Turkish"),
+            m("Siempre el Bentayga, el restaurante de Gran Canaria", "Spanish"),
+            m("Bce lo stipendio di Lagarde vola a 492mila euro", "Italian"),
+            m("Local football club wins regional cup", "English"),
+            m("", "English"),
+        ]
+    }
+    h = gdelt_makaleleri(veri, "gdelt")
+    assert [x.baslik for x in h] == [
+        "Fed holds rates steady as Warsh signals patience",
+        "Merkez Bankası faiz kararını açıkladı",
+    ]
+    assert [x.dil for x in h] == ["en", "tr"]

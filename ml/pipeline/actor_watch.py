@@ -176,6 +176,16 @@ def gdelt_cek(grup: dict, ayar: dict, http, timespan: str) -> list[Haber]:
         time.sleep(ayar["bekleme_sn"] * (deneme + 1) + random.uniform(0, 3))
     if veri is None:
         raise RuntimeError("GDELT geçerli yanıt vermedi (hız sınırı?)")
+    return gdelt_makaleleri(veri, ayar["kaynak"])
+
+
+def gdelt_makaleleri(veri: dict, kaynak: str) -> list[Haber]:
+    """GDELT eşleşmeyi makalenin tam metninde yapar; biz yalnızca başlığı saklarız.
+
+    Bu yüzden yalnızca (1) İngilizce/Türkçe ve (2) BAŞLIĞINDA izlenen bir aktör geçen
+    makaleler alınır; aksi halde ilgisiz haberler (ör. yalnızca metninde "Trump" geçen
+    İspanyolca bir restoran haberi) veri tabanına ve uygulamaya düşer.
+    """
     sonuc = []
     for a in veri.get("articles", []):
         try:
@@ -183,9 +193,10 @@ def gdelt_cek(grup: dict, ayar: dict, http, timespan: str) -> list[Haber]:
         except (KeyError, ValueError):
             continue
         baslik = (a.get("title") or "").strip()
-        if baslik:
-            dil = GDELT_DIL.get((a.get("language") or "").lower())
-            sonuc.append(Haber(ayar["kaynak"], baslik, None, a.get("url"), z, dil))
+        dil = GDELT_DIL.get((a.get("language") or "").lower())
+        if not baslik or dil is None or aktor_bul(baslik) is None:
+            continue
+        sonuc.append(Haber(kaynak, baslik, None, a.get("url"), z, dil))
     return sonuc
 
 
