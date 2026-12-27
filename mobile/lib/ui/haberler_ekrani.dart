@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app.dart';
 import '../models/models.dart';
 import '../providers.dart';
 import '../util/format.dart';
@@ -58,56 +59,57 @@ class HaberKarti extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context).textTheme;
     final duygu = duyguMetni(haber.duyguEtiketi);
+    final etiketler = <Widget>[
+      if (haber.onemli)
+        const _Etiket(metin: 'Önemli', renk: sariRenk, ikon: Icons.priority_high),
+      if (duygu.isNotEmpty)
+        _Etiket(
+          metin: duygu,
+          renk: _duyguRengi(haber.duyguEtiketi),
+          ikon: _duyguIkonu(haber.duyguEtiketi),
+        ),
+      if (haber.aktor != null)
+        _Etiket(metin: haber.aktor!.ad, renk: yaziRengi, ikon: Icons.account_balance),
+      if (haber.olayTuru != null) _Etiket(metin: haber.olayTuru!.ad, renk: yaziRengi),
+    ];
     return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: InkWell(
         onTap: () => _ac(context),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: 6,
-                runSpacing: 0,
-                children: [
-                  if (haber.aktor != null)
-                    Chip(
-                      avatar: const Icon(Icons.account_balance, size: 16),
-                      label: Text(haber.aktor!.ad),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  if (haber.olayTuru != null)
-                    Chip(
-                      label: Text(haber.olayTuru!.ad),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  if (duygu.isNotEmpty)
-                    Chip(
-                      avatar: Icon(_duyguIkonu(haber.duyguEtiketi), size: 16),
-                      label: Text(duygu),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  if (haber.onemli)
-                    const Chip(
-                      avatar: Icon(Icons.priority_high, size: 16),
-                      label: Text('Önemli'),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(haber.baslik, style: tema.titleSmall),
-              if (haber.etkiYorumu != null) ...[
-                const SizedBox(height: 4),
-                Text(haber.etkiYorumu!, style: tema.bodySmall, maxLines: 3, overflow: TextOverflow.ellipsis),
-              ],
-              const SizedBox(height: 6),
               Text(
                 '${haber.kaynak} · ${tsiTarihSaat(haber.yayinZamani)}',
-                style: tema.labelSmall,
+                style: const TextStyle(fontSize: 12, color: solukYaziRengi),
               ),
+              const SizedBox(height: 6),
+              Text(
+                haber.baslik,
+                style: const TextStyle(
+                  fontSize: 16,
+                  height: 1.35,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (haber.etkiYorumu != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  haber.etkiYorumu!,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, height: 1.4, color: solukYaziRengi),
+                ),
+              ],
+              if (etiketler.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Wrap(spacing: 6, runSpacing: 6, children: etiketler),
+              ],
             ],
           ),
         ),
@@ -115,9 +117,49 @@ class HaberKarti extends StatelessWidget {
     );
   }
 
+  Color _duyguRengi(String? e) => switch (e) {
+        'pozitif' => yukselisRengi,
+        'negatif' => dususRengi,
+        _ => solukYaziRengi,
+      };
+
   IconData _duyguIkonu(String? e) => switch (e) {
         'pozitif' => Icons.add_circle_outline,
         'negatif' => Icons.remove_circle_outline,
         _ => Icons.radio_button_unchecked,
       };
+}
+
+/// Küçük bilgi etiketi (önem, duygu, kurum, olay türü).
+class _Etiket extends StatelessWidget {
+  const _Etiket({required this.metin, required this.renk, this.ikon});
+  final String metin;
+  final Color renk;
+  final IconData? ikon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: cizgiRengi,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (ikon != null) ...[
+            Icon(ikon, size: 14, color: renk),
+            const SizedBox(width: 5),
+          ],
+          Flexible(
+            child: Text(
+              metin,
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: renk),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

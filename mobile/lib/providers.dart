@@ -37,7 +37,7 @@ final isabetProvider = FutureProvider.autoDispose<Sonuc<IsabetKarnesi>>(
 );
 
 final takvimProvider = FutureProvider.autoDispose<Sonuc<TakvimListesi>>(
-  (ref) => ref.watch(repositoryProvider).takvim(gun: 30),
+    (ref) => ref.watch(repositoryProvider).takvim(gun: 60),
 );
 
 final olayProvider = FutureProvider.autoDispose.family<Sonuc<OlayDetay>, int>(

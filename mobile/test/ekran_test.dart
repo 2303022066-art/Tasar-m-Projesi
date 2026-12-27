@@ -12,7 +12,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'yardimci.dart';
 
 Future<void> ac(WidgetTester t, GramRepository depo, String yol) async {
+  // Uzun ekran: listenin tamamı kaydırmadan görünür.
+  t.view.physicalSize = const Size(800, 3000);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
   await t.pumpWidget(uygulama(depo, baslangic: yol));
+  await t.pumpAndSettle();
+}
+
+/// Tahmin ekranındaki teknik bilgiler kapalı gelir; dokununca açılır.
+Future<void> ayrintilariAc(WidgetTester t) async {
+  await t.tap(find.text('Neden böyle? Ayrıntılar'));
   await t.pumpAndSettle();
 }
 
@@ -22,6 +32,10 @@ void main() {
     expect(find.text('Gram altın (prim hariç, teorik)'), findsOneWidget);
     expect(find.text('6.148,93 TL/gr'), findsOneWidget);
     expect(find.textContaining('USD'), findsWidgets);
+    expect(find.textContaining('önceki güne göre'), findsOneWidget);
+    expect(find.text('Günlük değişim'), findsOneWidget);
+    expect(find.text('Ons etkisi'), findsOneWidget);
+    expect(find.text('Kur etkisi'), findsOneWidget);
     expect(find.textContaining('Son güncelleme: 16.12.2026 22:12'), findsOneWidget);
     expect(find.text('güncel değil'), findsNothing);
   });
@@ -54,22 +68,35 @@ void main() {
     expect(find.text(yasalUyariMetni), findsOneWidget);
   });
 
-  testWidgets('Tahmin sekmesi: yasal uyarı, saf model notu, kartlar', (t) async {
+  testWidgets('Tahmin: TL aralığı ve süre seçimi', (t) async {
     await ac(t, SahteDepo(), '/tahmin');
-    expect(find.text(yasalUyariMetni), findsOneWidget);
+    expect(find.text('Altın kaç TL olur?'), findsOneWidget);
+    expect(find.text('16 Aralık 2026 Çarşamba için beklenen aralık'), findsOneWidget);
+    expect(find.text('6.006 – 6.335 TL'), findsOneWidget);
+    expect(find.text('15.12 fiyatı: 6.149 TL'), findsOneWidget);
+    expect(find.textContaining('Belirsiz, yükseliş %53'), findsOneWidget);
+
+    await t.tap(find.text('5 gün sonra'));
+    await t.pumpAndSettle();
+    expect(find.text('22 Aralık 2026 Salı için beklenen aralık'), findsOneWidget);
+    expect(find.text('5.875 – 6.643 TL'), findsOneWidget);
+    expect(find.text('6.006 – 6.335 TL'), findsNothing);
+  });
+
+  testWidgets('Tahmin: ayrıntılar açılınca teknik bilgiler görünür', (t) async {
+    await ac(t, SahteDepo(), '/tahmin');
+    expect(find.textContaining('Q10–Q90'), findsNothing);
+    // saf model uyarısı ayrıntılar kapalıyken de sade dille görünür
+    expect(find.textContaining('Yön zayıf bir bilgidir'), findsOneWidget);
+
+    await ayrintilariAc(t);
     expect(find.text(safModeliNotu), findsOneWidget);
     expect(find.textContaining('1 günlük tahmin'), findsOneWidget);
-    expect(find.textContaining('Yön: Belirsiz (olasılık %53)'), findsWidgets);
     expect(find.textContaining('Tipik (Q50): %0,17'), findsOneWidget);
     expect(find.textContaining('Aralık (Q10–Q90): %-2,35 ile %2,98'), findsOneWidget);
     expect(find.textContaining('ons altın fiyatı ağırlıklı'), findsWidgets);
-    await t.scrollUntilVisible(find.text('Son olay'), 400,
-        scrollable: find.byType(Scrollable).first);
     expect(find.text('Son olay'), findsOneWidget);
-    await t.scrollUntilVisible(find.text('Henüz değerlendirilmiş tahmin yok'), 400,
-        scrollable: find.byType(Scrollable).first);
     expect(find.text('Henüz değerlendirilmiş tahmin yok'), findsOneWidget);
-    // yasal uyarı kaydırınca da görünür kalır
     expect(find.text(yasalUyariMetni), findsOneWidget);
   });
 
@@ -79,7 +106,9 @@ void main() {
       (x as Map<String, dynamic>)['saf_modeli_gecti'] = true;
     }
     await ac(t, SahteDepo(tahmin: j), '/tahmin');
+    await ayrintilariAc(t);
     expect(find.text(safModeliNotu), findsNothing);
+    expect(find.textContaining('Yön zayıf bir bilgidir'), findsNothing);
   });
 
   testWidgets('Tahmin: güncel değil çipi', (t) async {
@@ -94,8 +123,8 @@ void main() {
       (m as Map<String, dynamic>)['yeterli_veri'] = false;
     }
     await ac(t, SahteDepo(tahmin: j), '/tahmin');
-    await t.scrollUntilVisible(find.text('Geçmiş benzer olay istatistiği'), 400,
-        scrollable: find.byType(Scrollable).first);
+    await ayrintilariAc(t);
+    expect(find.text('Geçmiş benzer olay istatistiği'), findsOneWidget);
     expect(find.text('Yeterli geçmiş veri yok'), findsWidgets);
   });
 
@@ -113,7 +142,7 @@ void main() {
     expect(find.textContaining('Kullanılan tür: finansal_stres'), findsNWidgets(2));
   });
 
-  testWidgets('Çevrimdışı: depo hata verir, önbellek varsa banner', (t) async {
+  testWidgets('Çevrimdışı: önbellek banner, fiyat yoksa yüzde gösterilir', (t) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     var cevrimdisi = false;
@@ -128,13 +157,13 @@ void main() {
           headers: {'content-type': 'application/json'});
     });
     final depo = ApiGramRepository(baseUrl: 'http://x.test', prefs: prefs, client: istemci);
-    // ilk çağrı önbelleği doldurur
+    // ilk çağrı önbelleği doldurur (fiyat bilerek doldurulmaz)
     await depo.guncelTahmin();
     await depo.isabet();
     cevrimdisi = true;
     await ac(t, depo, '/tahmin');
     expect(find.textContaining('Çevrimdışı: son kayıtlı veriler gösteriliyor (saat '), findsOneWidget);
-    expect(find.textContaining('1 günlük tahmin'), findsOneWidget);
+    expect(find.text('%-2,35 – %2,98'), findsOneWidget);
   });
 
   testWidgets('Önbellek yokken hata metni gösterilir', (t) async {

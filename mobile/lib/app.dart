@@ -1,8 +1,37 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Borsa gecesi renkleri.
+const Color zeminRengi = Color(0xFF0B0E11);
+const Color kartRengi = Color(0xFF181A20);
+const Color cizgiRengi = Color(0xFF2B3139);
+const Color yaziRengi = Color(0xFFEAECEF);
+const Color solukYaziRengi = Color(0xFF9AA4B1);
+const Color sariRenk = Color(0xFFF0B90B);
+const Color yukselisRengi = Color(0xFF0ECB81);
+const Color dususRengi = Color(0xFFF6465D);
+
 ThemeData get uygulamaTemasi => ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFB8860B)),
+      colorScheme: const ColorScheme.dark(
+        primary: sariRenk,
+        onPrimary: zeminRengi,
+        secondary: sariRenk,
+        onSecondary: zeminRengi,
+        secondaryContainer: cizgiRengi,
+        onSecondaryContainer: sariRenk,
+        tertiaryContainer: kartRengi,
+        onTertiaryContainer: yaziRengi,
+        error: dususRengi,
+        surface: zeminRengi,
+        onSurface: yaziRengi,
+        onSurfaceVariant: solukYaziRengi,
+        surfaceContainerLow: kartRengi,
+        surfaceContainer: kartRengi,
+        surfaceContainerHighest: cizgiRengi,
+        outline: solukYaziRengi,
+        outlineVariant: cizgiRengi,
+        surfaceTint: Colors.transparent,
+      ),
       useMaterial3: true,
     );
 
