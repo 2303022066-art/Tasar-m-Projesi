@@ -54,10 +54,13 @@ Her satır, gerçekten çekilmiş bir resmi sayfadan/veriden gelir; doğrulanama
   yayın gecikmesine duyarlı modellerde ek gecikme düşünün.
 - Dec 2024 ons değeri İngilizce yıllık dosyada boştu; Çince 2024 sayfasının son dosyasından (7329) alındı.
 
-## 4. takvim_2027.csv (36 satır; şema `tarih,zaman_yerel,saat_dilimi,tip,baslik,aktor_kod,kaynak_url`)
+## 4. takvim_2027.csv (61 satır; şema `tarih,zaman_yerel,saat_dilimi,tip,baslik,aktor_kod,kaynak_url`)
 - FOMC 2027 (8 toplantı, karar günü = ikinci gün): federalreserve.gov takvimi; "tentative" ibaresi vardır. Saat 14:00 ET
   tarihsel standarttır (2027 için ayrıca doğrulanmadı).
-- TCMB PPK 2027: yalnızca 1. yarı resmen yayımlanmış (21 Ocak, 18 Mart, 22 Nisan, 10 Haziran). 2. yarı henüz ilan edilmedi.
+- TCMB PPK 2027: 8 toplantı, tcmb.gov.tr PPK 2027 sayfası (2. yarı 27.12.2026'da eklendi).
+- ECB 2027 (8 toplantı, karar günü = ikinci gün): ecb.europa.eu Yönetim Konseyi takvimi. Karar saati 14:15 Frankfurt (ECB para politikası kararları sayfası); dosyada TSİ karşılığı yazılıdır (kışın 16:15, yazın 15:15).
+- ABD PCE (12): bea.gov 2027 yayın takvimi, "Personal Income and Outlays" (08:30 ET).
+- Türkiye TÜFE: yalnızca 4 Ocak 2027 (TÜİK Kasım 2026 bülteninde yazan sonraki yayın tarihi; bülten sayfası doğrudan açılamadı, arama sonucundaki metinden alındı; 10:00 TSİ olağan saat). TÜİK'in 2027 takvimi 27.12.2026'da yayımlanmamış görünüyordu; diğer aylar tahminle EKLENMEDİ.
 - ABD TÜFE (12) ve İstihdam Durumu (12): bls.gov takvim sayfaları (08:30 ET). bls.gov doğrudan istekte 403 verdi; değerler
   WebFetch aracıyla çekilmiş sayfa içeriğinden alındı (hepsi hafta içi gününe düştüğü kontrol edildi). `aktor_kod` boştur (BLS aktör listesinde yok).
 
@@ -71,4 +74,4 @@ Her satır, gerçekten çekilmiş bir resmi sayfadan/veriden gelir; doğrulanama
 
 ## Bilinen boşluklar
 - PBOC 2015 ve 2016-01 (ons verisi yok); 2016-02..11 yayın tarihleri kuralla; saat varsayımları (FOMC 2015, TCMB tümü, PBOC tümü).
-- TCMB 2018-05-23 `planli` değeri yargıdır; 2027 PPK takviminin 2. yarısı ve FOMC 2027 saat doğrulaması yoktur.
+- TCMB 2018-05-23 `planli` değeri yargıdır; FOMC 2027 saat doğrulaması ve TÜİK'in Şubat–Aralık 2027 TÜFE tarihleri yoktur.
