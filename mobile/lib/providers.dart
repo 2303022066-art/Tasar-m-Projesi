@@ -25,7 +25,7 @@ final onemliFiltresiProvider =
 final haberlerProvider = FutureProvider.autoDispose<Sonuc<HaberListesi>>(
   (ref) => ref
       .watch(repositoryProvider)
-      .haberler(limit: 50, yalnizcaOnemli: ref.watch(onemliFiltresiProvider)),
+      .haberler(limit: 100, yalnizcaOnemli: ref.watch(onemliFiltresiProvider)),
 );
 
 final guncelTahminProvider = FutureProvider.autoDispose<Sonuc<GuncelTahmin>>(

@@ -15,6 +15,14 @@ Future<void> disBaglantiAc(String? url) async {
   await launchUrl(uri, mode: LaunchMode.externalApplication);
 }
 
+/// GDELT binlerce siteyi tarar; kaynak olarak "gdelt" yerine haberin sitesi gösterilir.
+String _kaynakAdi(Haber haber) {
+  if (haber.kaynak != 'gdelt') return haber.kaynak;
+  final site = Uri.tryParse(haber.url ?? '')?.host ?? '';
+  if (site.isEmpty) return haber.kaynak;
+  return site.startsWith('www.') ? site.substring(4) : site;
+}
+
 class HaberlerEkrani extends ConsumerWidget {
   const HaberlerEkrani({super.key});
 
@@ -85,7 +93,7 @@ class HaberKarti extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${haber.kaynak} · ${tsiTarihSaat(haber.yayinZamani)}',
+                '${_kaynakAdi(haber)} · ${tsiTarihSaat(haber.yayinZamani)}',
                 style: const TextStyle(fontSize: 12, color: solukYaziRengi),
               ),
               const SizedBox(height: 6),

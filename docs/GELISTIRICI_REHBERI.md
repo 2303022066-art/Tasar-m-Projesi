@@ -195,7 +195,7 @@ Model olasılığına bağlı bildirim (yönergedeki 0,60/0,40 kuralı) bilinçl
 | Konu | Açıklama |
 |---|---|
 | Render uykusu | Ücretsiz plan 15 dk boşta kalınca uyur; ilk istek ~20–50 sn. Uygulama bu sırada son önbelleği gösterir. |
-| GDELT süzgeci | Başlıkta izlenen aktör aranır; Trump için başlıkta ekonomi kelimesi de gerekir. Kural tabanlı olduğu için ilgisiz bir başlık arada geçebilir ya da ilgili bir haber kaçabilir; kelime listesi `config/kaynaklar.yaml`'da. |
+| GDELT süzgeci | Başlıkta izlenen aktör aranır; Trump için başlıkta ekonomi kelimesi de gerekir. 28.12.2026: başlığında aktör olmayan altın, dolar kuru ve enflasyon haberleri de alınır (`konu_kelimeleri`, taramada en çok 10); bunlar "önemli" sayılmaz, bildirim göndermez. Kural tabanlı olduğu için ilgisiz bir başlık arada geçebilir ya da ilgili bir haber kaçabilir; kelime listesi `config/kaynaklar.yaml`'da. |
 | TCMB karar yönü | EVDS'de günlük politika faizi serisi yok; fonlama maliyeti vekili 2024 sonrası 29 kararın 26'sını doğru buluyor. |
 | GPR | Son haftaların değerleri sonradan revize edilebiliyor; geri testte küçük bir iyimserlik payı yaratır. |
 | Gram fiyatı | "Prim hariç teorik gram" (ons × USD/TRY ÷ 31,1035). Kapalıçarşı fiyatı değil; yurt içi prim (medyan ~%0,9) hariç. |

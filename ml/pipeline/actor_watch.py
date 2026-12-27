@@ -129,6 +129,19 @@ def _ekonomi_deseni(kelimeler: tuple[str, ...]) -> re.Pattern[str]:
     return re.compile(r"(?<!\w)(?:" + "|".join(kelimeler) + ")")
 
 
+def konu_haberi_mi(baslik: str, ayar: dict) -> bool:
+    """Aktör geçmese de altın/kur/enflasyon haberi mi? (kaynaklar.yaml › gdelt › konu_*)"""
+    kelimeler = tuple(ayar.get("konu_kelimeleri") or ())
+    if not kelimeler:
+        return False
+    # Türkçe küçük harf "I"yı "ı" yapar; İngilizce başlıklar için lower() de denenir.
+    metinler = (kucuk(baslik), baslik.lower())
+    haric = tuple(ayar.get("konu_haric_kelimeleri") or ())
+    if haric and any(_ekonomi_deseni(haric).search(m) for m in metinler):
+        return False
+    return any(_ekonomi_deseni(kelimeler).search(m) for m in metinler)
+
+
 def gkg_zamanlari(simdi: datetime, pencere_saat: float) -> list[datetime]:
     """Penceredeki GKG dosya zamanları (15 dakikalık sınırlar), eskiden yeniye."""
     u = simdi.astimezone(UTC).replace(second=0, microsecond=0)
@@ -172,8 +185,9 @@ def gkg_satirlari(metin: str, akis: dict, ayar: dict, simdi: datetime) -> list[H
     """Bir GKG dosyasının metninden haberler (ağ yok; test edilebilir).
 
     Süzgeç: (1) dil (İngilizce akış: en; çeviri akışı: yalnızca ayar'daki kaynak dilleri),
-    (2) BAŞLIKTA izlenen bir aktör, (3) ekonomi_kelimesi_gereken aktörlerde başlıkta ekonomi
-    bağlamı (aksi halde Trump'ın her siyasi haberi düşer), (4) aynı başlık bir kez.
+    (2) BAŞLIKTA izlenen bir aktör ya da konu (konu_haberi_mi),
+    (3) ekonomi_kelimesi_gereken aktörlerde başlıkta ekonomi bağlamı
+    (aksi halde Trump'ın her siyasi haberi düşer), (4) aynı başlık bir kez.
     """
     gereken = set(ayar.get("ekonomi_kelimesi_gereken_aktorler", []))
     desen = _ekonomi_deseni(tuple(ayar["ekonomi_kelimeleri"]))
@@ -194,7 +208,7 @@ def gkg_satirlari(metin: str, akis: dict, ayar: dict, simdi: datetime) -> list[H
         if not baslik:
             continue
         aktor = aktor_bul(baslik)
-        if aktor is None:
+        if aktor is None and not konu_haberi_mi(baslik, ayar):
             continue
         # Türkçe küçük harf "I"yı "ı" yapar ("Inflation" → "ınflation"); İngilizce için lower().
         if aktor in gereken and not (desen.search(kucuk(baslik)) or desen.search(baslik.lower())):
@@ -254,7 +268,12 @@ def gkg_cek(
     tekil: dict[str, Haber] = {}
     for h in sorted(haberler, key=lambda x: x.yayin_zamani):
         tekil.setdefault(kucuk(h.baslik), h)  # farklı dosyalardaki kopyalar: en eskisi kalır
-    return list(tekil.values()), okunan, ist
+    # Konu haberleri çok olabilir: yalnızca en yeni `konu_en_fazla` tanesi kalır.
+    hepsi = list(tekil.values())
+    konu = [h for h in hepsi if aktor_bul(h.baslik) is None]
+    fazla = max(0, len(konu) - int(ayar.get("konu_en_fazla", len(konu))))
+    atilan = {id(h) for h in konu[:fazla]}
+    return [h for h in hepsi if id(h) not in atilan], okunan, ist
 
 
 # --------------------------------------------------------------------------- işleme
