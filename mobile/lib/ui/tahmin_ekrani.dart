@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app.dart';
 import '../config.dart';
 import '../models/models.dart';
 import '../providers.dart';
@@ -9,101 +12,355 @@ import '../util/format.dart';
 import 'istatistik.dart';
 import 'ortak.dart';
 
-class TahminEkrani extends ConsumerWidget {
+/// Tahminin dayandığı günün fiyatı: tahmin tarihindeki ya da ondan önceki son değer.
+double? _tabanFiyat(FiyatYaniti? f, String tarih) {
+  if (f == null) return null;
+  double? sonuc;
+  for (final p in f.seri) {
+    // Tarihler YYYY-AA-GG biçiminde ve sıralı olduğu için metin karşılaştırması yeterli.
+    if (p.gramAltin != null && p.tarih.compareTo(tarih) <= 0) sonuc = p.gramAltin;
+  }
+  return sonuc;
+}
+
+class TahminEkrani extends ConsumerStatefulWidget {
   const TahminEkrani({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Tahmin')),
-      body: Column(
-        children: [
-          Expanded(
-            child: SonucListesi<GuncelTahmin>(
-              deger: ref.watch(guncelTahminProvider),
-              yenile: () async {
-                ref.invalidate(guncelTahminProvider);
-                ref.invalidate(isabetProvider);
-                await ref.read(guncelTahminProvider.future);
-              },
-              icerik: (context, t) => _icerik(context, t),
-            ),
-          ),
-          // Yasal uyarı şeridi ana iskelette (routes.dart › AnaIskelet), burada tekrar yok.
-        ],
-      ),
-    );
-  }
-
-  List<Widget> _icerik(BuildContext context, GuncelTahmin t) {
-    final saf = t.tahminler.any((x) => x.safModeliGecti == false);
-    return [
-      if (t.guncelDegil)
-        const Align(alignment: Alignment.centerLeft, child: GuncelDegilChip()),
-      if (saf) const SafModeliNotu(),
-      for (final h in const [1, 5])
-        if (t.ufuk(h) != null) TahminKarti(tahmin: t.ufuk(h)!),
-      if (t.tahminler.isEmpty) const Text('Henüz tahmin üretilmedi.'),
-      if (t.sonGuncelleme != null)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Text('Son güncelleme: ${tsiTarihSaat(t.sonGuncelleme!)} (TSİ)',
-              style: Theme.of(context).textTheme.bodySmall),
-        ),
-      SonOlayKarti(olay: t.sonOlay, istatistik: t.sonOlayIstatistigi),
-      const IsabetKarti(),
-    ];
-  }
+  ConsumerState<TahminEkrani> createState() => _TahminEkraniState();
 }
 
-class SafModeliNotu extends StatelessWidget {
-  const SafModeliNotu({super.key});
+class _TahminEkraniState extends ConsumerState<TahminEkrani> {
+  int _ufuk = 1;
 
   @override
   Widget build(BuildContext context) {
-    final renk = Theme.of(context).colorScheme;
-    return Card(
-      color: renk.tertiaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
+    final FiyatYaniti? fiyat = ref.watch(fiyatProvider).when<FiyatYaniti?>(
+          data: (s) => s.veri,
+          loading: () => null,
+          error: (_, _) => null,
+        );
+    return Scaffold(
+      appBar: AppBar(title: const Text('Altın kaç TL olur?')),
+      body: SonucListesi<GuncelTahmin>(
+        deger: ref.watch(guncelTahminProvider),
+        yenile: () async {
+          ref.invalidate(guncelTahminProvider);
+          ref.invalidate(isabetProvider);
+          ref.invalidate(fiyatProvider);
+          await ref.read(guncelTahminProvider.future);
+        },
+        icerik: (context, t) => _icerik(t, fiyat),
+      ),
+    );
+  }
+
+  List<Widget> _icerik(GuncelTahmin t, FiyatYaniti? fiyat) {
+    // İki süre aynı ölçeği kullanır; 5 günün neden daha geniş olduğu görülür.
+    var alt = 0.0;
+    var ust = 0.0;
+    for (final x in t.tahminler) {
+      alt = math.min(alt, x.altSinir);
+      ust = math.max(ust, x.ustSinir);
+    }
+    final secili = t.ufuk(_ufuk);
+    return [
+      if (t.guncelDegil)
+        const Align(alignment: Alignment.centerLeft, child: GuncelDegilChip()),
+      _sureSecici(),
+      const SizedBox(height: 24),
+      if (t.tahminler.isEmpty)
+        const Text('Henüz tahmin üretilmedi.')
+      else if (secili == null)
+        const Text('Bu süre için tahmin yok.')
+      else ...[
+        TahminOzeti(
+          tahmin: secili,
+          taban: _tabanFiyat(fiyat, secili.tarih),
+          olcekAlt: alt,
+          olcekUst: ust,
+        ),
+        const SizedBox(height: 16),
+        _Ayrintilar(tahmin: secili, guncel: t),
+      ],
+      if (t.sonGuncelleme != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(
+            'Son güncelleme: ${tsiTarihSaat(t.sonGuncelleme!)} (TSİ)',
+            style: const TextStyle(fontSize: 12, color: solukYaziRengi),
+          ),
+        ),
+    ];
+  }
+
+  Widget _sureSecici() => Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: kartRengi,
+          borderRadius: BorderRadius.circular(8),
+        ),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.info_outline, color: renk.onTertiaryContainer),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(safModeliNotu, style: TextStyle(color: renk.onTertiaryContainer)),
-            ),
+            Expanded(child: _sureDugmesi(1, '1 gün sonra')),
+            const SizedBox(width: 4),
+            Expanded(child: _sureDugmesi(5, '5 gün sonra')),
           ],
         ),
+      );
+
+  Widget _sureDugmesi(int ufuk, String metin) {
+    final secili = _ufuk == ufuk;
+    return Semantics(
+      selected: secili,
+      child: TextButton(
+        onPressed: () => setState(() => _ufuk = ufuk),
+        style: TextButton.styleFrom(
+          backgroundColor: secili ? sariRenk : Colors.transparent,
+          foregroundColor: secili ? zeminRengi : yaziRengi,
+          minimumSize: const Size.fromHeight(46),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+        child: Text(metin),
       ),
     );
   }
 }
 
-class TahminKarti extends StatelessWidget {
-  const TahminKarti({super.key, required this.tahmin});
+/// Tahminin sade özeti. Fiyat bilinmiyorsa TL yerine yüzde gösterilir.
+class TahminOzeti extends StatelessWidget {
+  const TahminOzeti({
+    super.key,
+    required this.tahmin,
+    required this.taban,
+    required this.olcekAlt,
+    required this.olcekUst,
+  });
   final Tahmin tahmin;
+  final double? taban;
+  final double olcekAlt;
+  final double olcekUst;
+
+  /// Log getirisini fiyata çevirir: 0.026 ve 6058 TL -> 6218 TL.
+  String _deger(double getiri) => taban == null
+      ? yuzdeGetiri(getiri)
+      : sayi(taban! * math.exp(getiri), basamak: 0);
+
+  String _farkli(double getiri) {
+    if (taban == null) return yuzdeGetiri(getiri);
+    final fark = (taban! * math.exp(getiri)).round() - taban!.round();
+    final isaret = fark < 0 ? '−' : '+';
+    return '${_deger(getiri)} TL ($isaret${sayi(fark.abs().toDouble(), basamak: 0)} TL)';
+  }
+
+  Color _renk(double getiri) => getiri < 0 ? dususRengi : yukselisRengi;
+
+  @override
+  Widget build(BuildContext context) {
+    final (isaret, yonRengi) = switch (tahmin.yon) {
+      'yukari' => ('▲', yukselisRengi),
+      'asagi' => ('▼', dususRengi),
+      _ => ('◆', sariRenk),
+    };
+    final gun = tahmin.tarih.split('-');
+    final tabanEtiketi = taban == null || gun.length != 3
+        ? 'Başlangıç'
+        : '${gun[2]}.${gun[1]} fiyatı: ${sayi(taban!, basamak: 0)} TL';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${tarihUzun(tahmin.hedefTarih)} için beklenen aralık',
+          style: const TextStyle(fontSize: 14, color: solukYaziRengi),
+        ),
+        const SizedBox(height: 6),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            '${_deger(tahmin.altSinir)} – ${_deger(tahmin.ustSinir)}${taban == null ? '' : ' TL'}',
+            style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700),
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Model, fiyatın yaklaşık 10 seferin 8’inde bu aralıkta kalmasını bekliyor.',
+          style: TextStyle(fontSize: 15, height: 1.45),
+        ),
+        const SizedBox(height: 22),
+        AralikCubugu(
+          alt: tahmin.altSinir,
+          ust: tahmin.ustSinir,
+          olcekAlt: olcekAlt,
+          olcekUst: olcekUst,
+          etiket: tabanEtiketi,
+        ),
+        const SizedBox(height: 22),
+        _satir('En olası', '${_deger(tahmin.tipikGetiri)}${taban == null ? '' : ' TL'}', yaziRengi),
+        _satir('Düşerse', _farkli(tahmin.altSinir), _renk(tahmin.altSinir)),
+        _satir('Yükselirse', _farkli(tahmin.ustSinir), _renk(tahmin.ustSinir)),
+        _satir(
+          'Yön',
+          '$isaret ${yonMetni(tahmin.yon)}, yükseliş ${yuzdeOran(tahmin.yonOlasiligi)}',
+          yonRengi,
+        ),
+        if (tahmin.safModeliGecti == false)
+          const Padding(
+            padding: EdgeInsets.only(top: 14),
+            child: Text(
+              'Yön zayıf bir bilgidir: model geçmişte “her gün yükselir” demekten '
+              'daha iyi bilemedi. Aralığa bak.',
+              style: TextStyle(fontSize: 13, height: 1.45, color: solukYaziRengi),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _satir(String baslik, String deger, Color renk) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: cizgiRengi)),
+        ),
+        child: Row(
+          children: [
+            Text(baslik, style: const TextStyle(fontSize: 15)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                deger,
+                textAlign: TextAlign.right,
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: renk),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+/// Beklenen aralık: başlangıç fiyatının altı kırmızı, üstü yeşil, başlangıç beyaz çizgi.
+class AralikCubugu extends StatelessWidget {
+  const AralikCubugu({
+    super.key,
+    required this.alt,
+    required this.ust,
+    required this.olcekAlt,
+    required this.olcekUst,
+    required this.etiket,
+  });
+  final double alt;
+  final double ust;
+  final double olcekAlt;
+  final double olcekUst;
+  final String etiket;
+
+  @override
+  Widget build(BuildContext context) {
+    final pay = (olcekUst - olcekAlt) * 0.08;
+    final bas = olcekAlt - pay;
+    final genislik = olcekUst + pay - bas;
+    final sifir = genislik <= 0 ? 0.5 : (0 - bas) / genislik;
+    return Column(
+      children: [
+        // Sayılar satırlarda yazılı olduğu için çubuk ekran okuyucuda atlanır.
+        ExcludeSemantics(
+          child: SizedBox(
+            height: 26,
+            width: double.infinity,
+            child: CustomPaint(painter: _AralikCizici(alt, ust, bas, genislik)),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Align(
+          alignment: FractionalOffset(sifir, 0),
+          child: Text(
+            etiket,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AralikCizici extends CustomPainter {
+  const _AralikCizici(this.alt, this.ust, this.bas, this.genislik);
+  final double alt;
+  final double ust;
+  final double bas;
+  final double genislik;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (genislik <= 0) return;
+    double x(double v) => (v - bas) / genislik * size.width;
+    const kalinlik = 14.0;
+    final y = (size.height - kalinlik) / 2;
+
+    void serit(double sol, double sag, Color renk) {
+      if (sag <= sol) return;
+      canvas.drawRect(
+        Rect.fromLTRB(sol, y, sag, y + kalinlik),
+        Paint()..color = renk,
+      );
+    }
+
+    serit(0, size.width, cizgiRengi);
+    serit(x(alt), x(math.min(ust, 0.0)), dususRengi);
+    serit(x(math.max(alt, 0.0)), x(ust), yukselisRengi);
+    canvas.drawRect(
+      Rect.fromLTWH(x(0) - 1.5, 0, 3, size.height),
+      Paint()..color = yaziRengi,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_AralikCizici eski) =>
+      eski.alt != alt ||
+      eski.ust != ust ||
+      eski.bas != bas ||
+      eski.genislik != genislik;
+}
+
+/// Teknik bilgiler: isteyen açar, istemeyen görmez.
+class _Ayrintilar extends StatelessWidget {
+  const _Ayrintilar({required this.tahmin, required this.guncel});
+  final Tahmin tahmin;
+  final GuncelTahmin guncel;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context).textTheme;
     final k = tahmin.kanalAciklama;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(
+          top: BorderSide(color: cizgiRengi),
+          bottom: BorderSide(color: cizgiRengi),
+        ),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: ExpansionTile(
+          title: const Text(
+            'Neden böyle? Ayrıntılar',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+          shape: const Border(),
+          collapsedShape: const Border(),
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: 16),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${tahmin.ufukGun} günlük tahmin (h=${tahmin.ufukGun})', style: tema.titleMedium),
-            Text('Hedef tarih: ${tarihGoster(tahmin.hedefTarih)}', style: tema.bodySmall),
-            const SizedBox(height: 8),
-            YonGostergesi(yon: tahmin.yon, olasilik: tahmin.yonOlasiligi),
-            const SizedBox(height: 8),
+            Text('${tahmin.ufukGun} günlük tahmin (h=${tahmin.ufukGun})', style: tema.titleSmall),
+            const SizedBox(height: 4),
+            Text(
+              'Aralık (Q10–Q90): ${yuzdeGetiri(tahmin.altSinir)} ile ${yuzdeGetiri(tahmin.ustSinir)}',
+            ),
             Text('Tipik (Q50): ${yuzdeGetiri(tahmin.tipikGetiri)}'),
-            Text('Aralık (Q10–Q90): ${yuzdeGetiri(tahmin.altSinir)} ile ${yuzdeGetiri(tahmin.ustSinir)}'),
             if (k != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 14),
               Text(
                 'Etki kanalı: ${kanalMetni(k.baskinKanal)} ağırlıklı',
                 style: tema.titleSmall,
@@ -111,12 +368,21 @@ class TahminKarti extends StatelessWidget {
               Text(
                 'Ons katkısı ${yuzdeGetiri(k.onsKatkisi)}, kur katkısı '
                 '${yuzdeGetiri(k.kurKatkisi)} (toplam ${yuzdeGetiri(k.toplam)})',
-                style: tema.bodySmall,
               ),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: 14),
             Text('Benzer olaylar', style: tema.titleSmall),
             BenzerOlayListesi(olaylar: tahmin.benzerOlaylar),
+            if (tahmin.safModeliGecti == false) ...[
+              const SizedBox(height: 14),
+              const Text(
+                safModeliNotu,
+                style: TextStyle(fontSize: 13, height: 1.45, color: solukYaziRengi),
+              ),
+            ],
+            const SizedBox(height: 14),
+            SonOlayKarti(olay: guncel.sonOlay, istatistik: guncel.sonOlayIstatistigi),
+            const IsabetKarti(),
           ],
         ),
       ),
@@ -135,9 +401,13 @@ class SonOlayKarti extends StatelessWidget {
     final o = olay;
     if (o == null) return const SizedBox.shrink();
     return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: InkWell(
         onTap: () => context.push('/olay/${o.id}'),
-        child: Padding(
+        child: Container(
+          width: double.infinity,
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -192,7 +462,10 @@ class IsabetKarti extends ConsumerWidget {
       },
     );
     return Card(
-      child: Padding(
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      child: Container(
+        width: double.infinity,
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
