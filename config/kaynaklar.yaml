@@ -109,3 +109,32 @@ gdelt:
     - 'petrol'
     - 'vergi'
     - 'resesyon'
+  # Başlığında izlenen aktör OLMAYAN ama doğrudan altın, dolar kuru ya da enflasyonla ilgili
+  # haberler (28.12.2026). Düzenli ifadeler, küçük harfli başlıkta kelime başında aranır.
+  # Aktörü olmadığı için bu haberler "önemli" sayılmaz: olay üretmez, bildirim göndermez.
+  konu_kelimeleri:
+    - '(?:gram|çeyrek|ons|külçe|spot) alt[ıi]n'
+    - 'alt[ıi]n(?:da|[ıi]n)? (?:fiyat|ons|gram|rezerv|rekor|ithalat|yüksel|düş|gerile|yeniden)'
+    - 'dolar(?:/tl| kuru)'
+    - 'yıllık enflasyon'
+    - 'enflasyon (?:veri|rakam|oran|beklenti|tahmin|rapor)'
+    - 'spot gold'
+    - 'bullion'
+    - 'gold (?:price|futures|reserve|rall|ris(?:e|ing)|rose|fall|fell|slip|drop|gain|retreat|rebound|hits?(?!\w)|climb|edge|jump|surge|heads|holds|stead|extend|eases?(?!\w)|near)'
+  # Bunlardan biri başlığın herhangi bir yerinde geçerse konu haberi alınmaz: her gün onlarca
+  # sitede tekrarlanan "canlı altın ne kadar, kaç TL" fiyat listeleri ve ilgisiz anlamlar.
+  konu_haric_kelimeleri:
+    - 'ne kadar'
+    - 'kaç (?:tl|lira|para)'
+    - 'canl[ıi]'
+    - 'emekli'
+    - 'maaş'
+    - 'zam(?:m[ıi]|lı)?(?!\w)'   # "zaman" değil
+    - 'kira(?!\w)'
+    - 'madalya'
+    - 'medal'
+    - '(?:rate|price)s? today'
+    - 'today.{0,20}gold (?:rate|price)'
+    - 'gold (?:rate|price)s? in(?!\w)'
+  # Bir taramada en çok bu kadar konu haberi (en yenileri); aktörlü haberler sınırsızdır.
+  konu_en_fazla: 10

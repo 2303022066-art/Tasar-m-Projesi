@@ -188,3 +188,53 @@ def test_gkg_cek_hepsi_hataliysa_kaynak_atlanir():
 
     with pytest.raises(RuntimeError, match="hiçbiri okunamadı"):
         gkg_cek(ayar, Http(), SIMDI, set())
+
+
+@pytest.mark.parametrize(
+    ("baslik", "beklenen"),
+    [
+        ("Altın fiyatları 19 Aralık 2026: Gram altın 6 bin liranın üzerinde", True),
+        ("GRAM ALTIN REKOR KIRDI", True),
+        ("Altın yeniden yükselişe geçti", True),
+        ("Dolar/TL yeni haftaya nasıl başladı", True),
+        ("Altın fiyatları ne zaman yükselecek", True),
+        ("Yıllık enflasyon yüzde 30,08 oldu", True),
+        ("Gold heads for third straight weekly loss on rate hike concerns", True),
+        ("Spot gold slips below $3,800", True),
+        ("BULLION SLIPS AS DOLLAR FIRMS", True),
+        # her gün tekrarlanan fiyat listeleri
+        ("Gram altın bugün ne kadar, çeyrek altın kaç TL?", False),
+        ("24 ARALIK CANLI ALTIN FİYATLARI", False),
+        ("Gold price today: 24 carat gold rate in Delhi", False),
+        # ilgisiz anlamlar
+        ("Milli güreşçi altın madalya kazandı", False),
+        ("Sıcaklık sıfırın altında kalacak", False),
+        ("Swimmer wins gold medal in record time", False),
+        ("Golden retriever saves owner", False),
+        ("Enflasyon farkı ile emekli maaşları", False),
+    ],
+)
+def test_konu_haberi_suzgeci(baslik, beklenen):
+    from ml.pipeline.actor_watch import gkg_satirlari, konu_haberi_mi
+
+    assert konu_haberi_mi(baslik, _ayar()) is beklenen
+    alinan = gkg_satirlari(_satir(baslik), INGILIZCE, _ayar(), SIMDI)
+    assert bool(alinan) is beklenen
+
+
+def test_konu_haberi_siniri_aktorluleri_atmaz():
+    from ml.pipeline.actor_watch import gkg_cek
+
+    ayar = dict(_ayar(), pencere_saat=0.25, akislar=[INGILIZCE], konu_en_fazla=2)
+    metin = "\n".join(
+        [_satir("Fed cuts rates", pub="20261219100000")]
+        + [_satir(f"Gold rises {i}%", pub=f"202612191{i}0000") for i in range(1, 5)]
+    )
+
+    class Http:
+        def get(self, url, timeout):
+            return _Yanit(200, _zip(metin))
+
+    h, _, _ = gkg_cek(ayar, Http(), SIMDI, set())
+    # aktörlü haber en eski olsa da kalır; konu haberlerinin en yeni ikisi kalır
+    assert [x.baslik for x in h] == ["Fed cuts rates", "Gold rises 3%", "Gold rises 4%"]
