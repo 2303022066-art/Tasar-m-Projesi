@@ -117,3 +117,18 @@ def test_belirsiz_birden_cok_tur_none():
     # Hem indirim hem artırım ifadesi: yön tahmin edilmez
     metin = "Fed cuts rates by 25 basis points while Fed raises interest rates on reserves"
     assert tur_bul(metin, "fed") is None
+
+
+@pytest.mark.parametrize(
+    ("baslik", "beklenen"),
+    [
+        # 21-26.12.2026'da yanlış olay açan gerçek başlıklar
+        ("Keep some cash at home, ECB warns as cyberattacks on EU banks double", None),
+        ("Oil Prices Fall as Trump Signals No Immediate Strikes on Iran", None),
+        ("Oil prices slide after Trump rules out near-term strikes on Iran", None),
+        ("Will the Stock Market Crash Under President Donald Trump in 2027?", None),
+        ("Gold Tumbles After Trump Announces Strikes On Cuba", "jeopolitik_eylem"),
+    ],
+)
+def test_ilgisiz_basliklar_olay_acmaz(baslik, beklenen):
+    assert tur_bul(baslik, aktor_bul(baslik)) == beklenen

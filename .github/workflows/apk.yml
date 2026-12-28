@@ -51,7 +51,8 @@ jobs:
       - run: flutter test
       - name: APK (release, debug imzalı)
         run: |
-          flutter build apk --release \
+          SURUM=$(grep -oP "uygulamaSurumu = '\K[0-9.]+" lib/config.dart)
+          flutter build apk --release --build-name="$SURUM" \
             --dart-define=API_URL="$API_URL" \
             --dart-define=FB_API_KEY="$FB_API_KEY" \
             --dart-define=FB_APP_ID="$FB_APP_ID" \

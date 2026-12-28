@@ -69,10 +69,13 @@ sablonlar:
   taban_notu: " Herhangi bir günde bu oran {taban}."
   yetersiz_veri: "{tur_adi}: Geçmişte yeterli sayıda benzer olay bulunmadığından yön değerlendirmesi yapılmamıştır."
   bildirim_olay: "Olay Uyarısı ({tur_adi}): Geçmiş {n} benzer olaydan {k} tanesinde gram altın yükseldi (tipik değişim: {tipik}). {bildirim_uyari}"
+  # Ülke adına ek getirilmez (Türkçe ek sorunu). İki noktaya kadarki kısım tekrar denetiminde kullanılır.
+  bildirim_gelisme: "Önemli gelişme ({ulke}): Çok sayıda haber sitesi askeri saldırı bildiriyor. Altın ve dolar hareketli olabilir. {bildirim_uyari}"
   bildirim_ozet: "{gun} için gram altında beklenen aralık {alt} – {ust} TL (son kapanış {son} TL). {bildirim_uyari}"
   bildirim_tahmin: "Günlük Tahmin: Modelin gram altın için olasılık değerlendirmesi: yükseliş {olasilik}, yön: {yon}. {bildirim_uyari}"
 
 degiskenler:
+  ulke: "Saldırıya uğrayan ülkenin Türkçe adı (son_dakika.yaml `ulkeler`)."
   tur_adi: "Olay türünün Türkçe adı (olay_turleri.yaml `ad`)."
   ust_tur_adi: "Üst türün Türkçe adı (olay_turleri.yaml `ust_turler.*.ad`)."
   kanal: "Etkinin ağırlıklı geçtiği kanal; kanal_ifadeleri içinden (ons, kur, karma)."

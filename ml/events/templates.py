@@ -83,6 +83,13 @@ def etki_yorumu(tur_kod: str, sonuc: dict) -> str:
     return _doldur(sab["ust_tur_kullanildi" if u.get("ust_tur_kullanildi") else "varsayilan"], deg)
 
 
+def gelisme_metni(ulke: str) -> str:
+    """Son dakika bildirimi: ne olduğunu söyler, yön iddia etmez (ml.events.son_dakika)."""
+    s = yukle("yorum_sablonlari")
+    deg = {"ulke": ulke, "bildirim_uyari": s["bildirim_uyari"]}
+    return _doldur(s["sablonlar"]["bildirim_gelisme"], deg)
+
+
 def bildirim_metni(tur_kod: str, sonuc: dict) -> str:
     """Olay bildirimi: 'Geçmiş n benzer olaydan k tanesinde ...' + zorunlu uyarı."""
     s = yukle("yorum_sablonlari")

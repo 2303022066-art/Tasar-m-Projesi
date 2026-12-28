@@ -277,7 +277,8 @@ void main() {
 
   test('Ayarlardaki sürüm pubspec ile aynı', () {
     final satir = File('pubspec.yaml').readAsLinesSync().firstWhere((s) => s.startsWith('version:'));
-    expect(satir.split(':')[1].trim().split('+').first, uygulamaSurumu);
+    final pubspec = satir.split(':')[1].trim().split('+').first;
+    expect(uygulamaSurumu.split('.').take(3).join('.'), pubspec);
   });
 
   testWidgets('Olay ayrıntısı: yasal uyarı ve motor sonuçları', (t) async {

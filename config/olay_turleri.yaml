@@ -503,6 +503,7 @@ olay_turleri:
         - "saldırı uyarısı"
         - "saldırı yapabilir"
         - "tatbikat"
+        - "siber"
       en:
         - "threatens"
         - "threat of"
@@ -517,7 +518,12 @@ olay_turleri:
         - "military drill"
         - "drills"
         - "video game"
-        - "cyber attack"
+        - "cyber"
+        - "no immediate"
+        - "rules out"
+        - "ruled out"
+        - "near-term strike"
+        - "peace plan"
         - "heart attack"
     aciklama: "Saldırı, savaşın başlaması, hava saldırısı, terör eylemi veya tırmanma gibi gerçekleşmiş jeopolitik eylem haberleri (GPR eylem)."
 

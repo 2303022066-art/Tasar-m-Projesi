@@ -67,10 +67,13 @@ def fiyat_indeksi_uzat(fiyat: pd.Series, en_az_tarih: pd.Timestamp | None = None
 
 
 def katalog_oku(conn: psycopg.Connection) -> pd.DataFrame:
+    """Benzer olay havuzu: doğrulanmış katalog; haberden açılan olaylar hariç."""
     df = sorgu_df(
         conn,
         "SELECT o.id, t.kod AS tur_kod, a.kod AS aktor_kod, o.tarih, o.etkili_tarih, o.baslik "
-        "FROM olay o JOIN olay_turu t ON t.id = o.tur_id LEFT JOIN aktor a ON a.id = o.aktor_id",
+        "FROM olay o JOIN olay_turu t ON t.id = o.tur_id LEFT JOIN aktor a ON a.id = o.aktor_id "
+        "WHERE o.kaynak <> ALL(%(haric)s)",
+        params={"haric": yukle("esikler")["olay_motoru"]["havuz_disi_kaynaklar"]},
         tarih_sutunlari=["tarih", "etkili_tarih"],
     )
     return df

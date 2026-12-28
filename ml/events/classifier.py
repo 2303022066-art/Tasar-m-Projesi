@@ -90,6 +90,10 @@ def aktor_bul(metin: str) -> str | None:
     return en_iyi[1] if en_iyi else None
 
 
+# "Will the stock market crash...?" bir olay değil, yorum yazısıdır.
+_SORU = re.compile(r"(?:will|could|would|can|should|is|are|if|what if|how|why)(?!\w)")
+
+
 def _liste(d: dict | list | None) -> list[str]:
     if not d:
         return []
@@ -105,7 +109,11 @@ def _turler() -> list[dict]:
         sonuc.append(
             {
                 "kod": t["kod"],
-                "anahtar": _liste(t["anahtar_kelimeler"]),
+                # Kelime başında aranır ("cyberattacks on" ≠ "attacks on"); sonu açık, çünkü
+                # Türkçe kelimeler ek alır.
+                "anahtar": re.compile(
+                    r"(?<!\w)(?:" + "|".join(map(re.escape, _liste(t["anahtar_kelimeler"]))) + ")"
+                ),
                 "haric": _liste(t.get("haric_kelimeler")),
                 "aktorler": set(t.get("ilgili_aktorler") or []),
             }
@@ -138,13 +146,16 @@ def olay_aktoru(tur_kod: str, aktor_kod: str | None) -> str | None:
 
 def tur_bul(metin: str, aktor_kod: str | None) -> str | None:
     """Olay türü kodu; eşleşme yok, hariç ifade var ya da belirsizse None."""
-    m = kucuk(metin)
+    # Türkçe küçük harf "I"yı "ı" yapar ("Immediate" → "ımmediate"); İngilizce için lower() da.
+    bicimler = {kucuk(metin), _tirnak(metin.lower())}
+    if _SORU.match(metin.lower()):
+        return None
     adaylar = []
     for t in _turler():
         if not _aktor_uygun(t["aktorler"], aktor_kod):
             continue
-        if any(h in m for h in t["haric"]):
+        if any(h in m for h in t["haric"] for m in bicimler):
             continue
-        if any(a in m for a in t["anahtar"]):
+        if any(t["anahtar"].search(m) for m in bicimler):
             adaylar.append(t["kod"])
     return adaylar[0] if len(adaylar) == 1 else None

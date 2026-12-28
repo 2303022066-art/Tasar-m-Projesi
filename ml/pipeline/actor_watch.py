@@ -48,7 +48,7 @@ from ml.common.ayarlar import KOK, yukle
 from ml.common.db import baglan
 from ml.common.http import oturum
 from ml.common.zaman import TSI
-from ml.events import duygu, tcmb_karar
+from ml.events import duygu, son_dakika, tcmb_karar
 from ml.events.classifier import aktor_bul, kucuk, olay_aktoru, tur_bul
 from ml.events.event_engine import etkili_tarih
 from ml.events.olay_isle import Baglam, baglam_yukle, olay_isle, resmi_karar_mi
@@ -225,12 +225,17 @@ def gkg_satirlari(metin: str, akis: dict, ayar: dict, simdi: datetime) -> list[H
 
 
 def gkg_cek(
-    ayar: dict, http, simdi: datetime, islenen: set[str]
+    ayar: dict,
+    http,
+    simdi: datetime,
+    islenen: set[str],
+    sinyaller: dict[str, son_dakika.Sinyal] | None = None,
 ) -> tuple[list[Haber], list[str], dict[str, int]]:
     """Penceredeki işlenmemiş GKG dosyalarını indirir. 404 = henüz yayımlanmadı (sonra denenir).
 
     Döner: (haberler, başarıyla okunan dosya adları, istatistik). Hiçbir dosya okunamadıysa ve
     hata alındıysa RuntimeError (kaynak atlandı sayılır).
+    sinyaller verilirse İngilizce dosyalardaki saldırı başlıkları dosya damgasıyla eklenir.
     """
     ist = {"indirilen": 0, "atlanan": 0, "henuz_yok": 0, "hata": 0}
     haberler: list[Haber] = []
@@ -264,6 +269,8 @@ def gkg_cek(
             ist["indirilen"] += 1
             okunan.append(ad)
             haberler.extend(gkg_satirlari(metin, akis, ayar, simdi))
+            if sinyaller is not None and akis.get("dil") == "en":
+                sinyaller[ad[:14]] = son_dakika.sinyal_topla(son_dakika.gkg_basliklari(metin))
     if ist["hata"] and not ist["indirilen"] and not ist["atlanan"]:
         raise RuntimeError(f"GDELT GKG dosyalarının hiçbiri okunamadı ({ist})")
     tekil: dict[str, Haber] = {}
@@ -550,6 +557,37 @@ def tcmb_yeniden_dene(
     return baglam
 
 
+def son_dakika_isle(
+    g: dict, http, sd: son_dakika.Durum, kuru: bool, sayac: Sayac, simdi: datetime
+) -> None:
+    """Yeni ve yaygın bir saldırı haberi varsa olay + bildirim kaydı (ml.events.son_dakika)."""
+
+    def dosya_oku(t: datetime) -> str | None:
+        try:
+            r = http.get(g["url_koku"] + gkg_dosya_adi("", t), timeout=(10, 60))
+            if r.status_code != 200:
+                return None
+            with zipfile.ZipFile(io.BytesIO(r.content)) as z:
+                return z.read(z.namelist()[0]).decode("utf-8", "replace")
+        except (requests.RequestException, zipfile.BadZipFile, IndexError):
+            return None
+
+    for gelisme in son_dakika.yeni_gelismeler(sd, simdi, dosya_oku):
+        with baglan() as conn:
+            yazildi = son_dakika.kaydet(conn, gelisme, simdi, kuru)
+            conn.commit()
+        sayac.cekilen += len(gelisme.siteler)
+        sayac.bildirim += int(yazildi)
+        sd.eski_konu[gelisme.ulke] = f"{simdi.astimezone(UTC):%Y%m%d%H%M%S}"
+        log.info(
+            "Son dakika: %s, %d farklı başlık, %d site, bildirim=%s",
+            gelisme.ulke,
+            gelisme.farkli_baslik,
+            len(gelisme.siteler),
+            yazildi,
+        )
+
+
 # --------------------------------------------------------------------------- CLI
 
 
@@ -591,9 +629,11 @@ def calistir(
         g = kay["gdelt"]
         durum_yolu = KOK / g["durum_dosyasi"]
         islenen = gkg_durum_oku(durum_yolu)
+        sd_yolu = KOK / g["son_dakika_dosyasi"]
+        sd = son_dakika.Durum.oku(sd_yolu)
         ad = "gdelt/gkg"
         with kd.kaynak(ad):
-            h, okunan, ist = gkg_cek(g, http, datetime.now(UTC), islenen)
+            h, okunan, ist = gkg_cek(g, http, datetime.now(UTC), islenen, sd.dosyalar)
             gdelt_not += f" | GKG: {ist}, uygun başlık {len(h)}"
             log.info("GDELT GKG: %s, uygun başlık %d", ist, len(h))
             with baglan() as conn:
@@ -601,6 +641,11 @@ def calistir(
                 conn.commit()
             # Yalnızca veri tabanına işlendikten sonra "işlendi" sayılır (hata → sonra yeniden).
             gkg_durum_yaz(durum_yolu, islenen | set(okunan), datetime.now(UTC))
+        if son_dakika.ayar()["aktif"]:
+            ad = "gdelt/son_dakika"
+            with kd.kaynak(ad):
+                son_dakika_isle(g, http, sd, kuru, sayaclar[ad], datetime.now(UTC))
+        sd.yaz(sd_yolu, datetime.now(UTC))
     return kd, sayaclar, gdelt_not
 
 
