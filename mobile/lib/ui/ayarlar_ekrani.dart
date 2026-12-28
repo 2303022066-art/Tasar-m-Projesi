@@ -87,8 +87,8 @@ class _AyarlarEkraniState extends ConsumerState<AyarlarEkrani> {
                 if (_bekliyor) const LinearProgressIndicator(),
                 _anahtar(
                   'Önemli olaylar',
-                  'Fed ve TCMB faiz kararları ile geçmişte altını belirgin '
-                      'biçimde etkilemiş türden olaylar. Ayda bir iki bildirim.',
+                  'Fed ve TCMB faiz kararları, büyük askeri saldırılar ve geçmişte '
+                      'altını belirgin biçimde etkilemiş türden olaylar. Ayda birkaç bildirim.',
                   servis != null && tercih.olayBildirimi,
                   acik ? (v) => _degistir(() => servis.olayBildirimi(v)) : null,
                 ),

@@ -56,6 +56,7 @@ gdelt:
   # önbellek yoksa en çok pencere kadar geriye gidilir. Çeviri akışı ~1-2 saat geç yayımlanır.
   pencere_saat: 3
   durum_dosyasi: ".cache/gdelt/islenen.txt"
+  son_dakika_dosyasi: ".cache/gdelt/son_dakika.json"   # son saatlerin saldırı sinyalleri
   akislar:
     - ad: ingilizce
       onek: ""

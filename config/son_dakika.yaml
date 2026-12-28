@@ -1,0 +1,86 @@
+# Son dakika: yeni bir askeri saldırıyı çok sayıda haber sitesi aynı anda yazınca "Önemli gelişme"
+# bildirimi (ml/events/son_dakika.py). Bildirim YÖN İDDİA ETMEZ; yalnızca ne olduğunu söyler.
+# Neden: 28.12.2026 Küba saldırısı olay motorunun %70 kuralını geçmediği için bildirilmedi.
+aktif: true
+pencere_saat: 3        # Haberler bu süre içinde sayılır
+# Aynı ajans haberini kopyalayan siteler bir başlık sayılır. 16-28.12.2026 arası bütün GKG
+# dosyalarında ölçüldü: "5 farklı site" 9 günde 15 bildirim üretirdi (Irak, Sudan, Lübnan...);
+# 3 saatte en çok 15 farklı başlığa ulaşan yerel çatışmalara karşılık Küba 213'e ulaştı.
+en_az_farkli_baslik: 20
+
+# Yenilik şartı: süren savaşlardaki yoğun günler yeni gelişme sayılmaz.
+# Pencereden önceki `gecmis_saat` saatten eşit aralıklı `gecmis_ornek` GKG dosyası okunur; aynı ülke
+# için bu dosyalarda `gecmis_en_cok_site` siteden fazlası varsa gelişme yeni sayılmaz.
+gecmis_saat: 72
+gecmis_ornek: 24
+gecmis_en_cok_site: 2
+tekrar_gun: 3          # Aynı ülke için bu süre içinde en çok bir bildirim
+
+# İngilizce başlıkta aranan düzenli ifadeler (küçük harf). {ulke} yerine ülke deseni gelir.
+# "Trump attacks China over trade" gibi mecazi kullanım yüzünden yalın "attacks" yoktur.
+saldiri_kaliplari:
+  - '(?:air ?|military |missile |drone |precision )strikes? (?:\S+ ){0,3}?{ulke}'
+  - 'strikes? (?:on|against|in|inside|at|targeting) (?:\S+ ){0,2}?{ulke}'
+  - '(?:us|u\.s\.|israel|russia|china|iran|india|pakistan|turkey|türkiye|nato|trump) (?:strikes|struck|bombs|bombed|invades|invaded) (?:\S+ ){0,1}?{ulke}'
+  - '(?:invades|invaded|invasion of|bombs|bombed|bombing of|bombardment of) {ulke}'
+  - '(?:launch|launches|launched|carries out|carried out) (?:\S+ ){0,3}?(?:attacks?|strikes?|assault|invasion) (?:\S+ ){0,2}?{ulke}'
+  - '(?:missiles?|drones?|rockets?) (?:hit|hits|strike|struck|pound|rain on) (?:\S+ ){0,2}?{ulke}'
+
+# Bu ifadelerden biri başlıkta varsa sayılmaz: olmamış saldırı, afet, grev, mecaz, anma.
+haric_kaliplar:
+  - 'warn|threat|possible|potential|could|might|\bmay\b|would|\bif\b|plans? |planning|weighs?|consider|mull'
+  - 'rules? out|ruled out|no immediate|near-term|prevent|avert|avoid|halt|pause|suspend|cancel|call(?:s|ed) off'
+  - 'pre-?emptive|imminent|prepar|ready to|ahead of|brace|fear|expected|urge|\?$|^(?:will|can|should|is|are|what|why|how) '
+  - 'earthquake|quake|storm|typhoon|hurricane|cyclone|flood|tornado|lightning|tsunami|heat ?wave|cold'
+  - 'deal|agreement|accord|pact|balance|partnership|workers?|union|nurses|doctors|teachers|pilots|rail|walkout|labou?r|general strike'
+  - 'cyber|hack|virus|outbreak|disease|\baid\b|cup|match|goal|league|striker|cricket|football|soccer'
+  - 'anniversary|years? (?:after|ago|since|later)|history|documentary|film|movie|review|book|\b(?:19|20[01])\d\d\b|\b202[0-5]\b'
+
+# ad: bildirimde görünen Türkçe ad; desen: başlıkta aranan (küçük harf, kelime başında).
+ulkeler:
+  - {ad: "ABD", desen: '(?:u\.s\.|united states|american) (?:base|bases|soil|troops|forces|embassy|navy|warship)'}
+  - {ad: "Afganistan", desen: 'afghan|kabul'}
+  - {ad: "Azerbaycan", desen: 'azerbaijan|baku'}
+  - {ad: "Belarus", desen: 'belarus'}
+  - {ad: "Birleşik Arap Emirlikleri", desen: 'uae\b|emirat|dubai|abu dhabi'}
+  - {ad: "Çin", desen: 'china|chinese|beijing'}
+  - {ad: "Ermenistan", desen: 'armenia'}
+  - {ad: "Finlandiya", desen: 'finland|finnish'}
+  - {ad: "Gazze", desen: 'gaza'}
+  - {ad: "Güney Kore", desen: 'south korea|seoul'}
+  - {ad: "Gürcistan", desen: 'tbilisi|republic of georgia'}
+  - {ad: "Hindistan", desen: 'india(?!n ocean)|new delhi'}
+  - {ad: "Irak", desen: 'iraq|baghdad'}
+  - {ad: "İran", desen: 'iran|tehran'}
+  - {ad: "İsrail", desen: 'israel|tel aviv|jerusalem'}
+  - {ad: "Japonya", desen: 'japan|tokyo'}
+  - {ad: "Katar", desen: 'qatar|doha'}
+  - {ad: "Kolombiya", desen: 'colombia|bogota'}
+  - {ad: "Kuveyt", desen: 'kuwait'}
+  - {ad: "Kuzey Kore", desen: 'north korea|pyongyang'}
+  - {ad: "Küba", desen: 'cuba|havana'}
+  - {ad: "Libya", desen: 'libya|tripoli'}
+  - {ad: "Litvanya", desen: 'lithuania'}
+  - {ad: "Letonya", desen: 'latvia'}
+  - {ad: "Lübnan", desen: 'leban|beirut|hezbollah'}
+  - {ad: "Meksika", desen: 'mexic'}
+  - {ad: "Mısır", desen: 'egypt|cairo|suez'}
+  - {ad: "Moldova", desen: 'moldova'}
+  - {ad: "Nijerya", desen: 'nigeria'}
+  - {ad: "Pakistan", desen: 'pakistan|islamabad'}
+  - {ad: "Panama", desen: 'panama'}
+  - {ad: "Polonya", desen: 'poland|polish|warsaw'}
+  - {ad: "Romanya", desen: 'romania'}
+  - {ad: "Rusya", desen: 'russia|moscow|kremlin'}
+  - {ad: "Somali", desen: 'somali'}
+  - {ad: "Sudan", desen: 'sudan'}
+  - {ad: "Suriye", desen: 'syria|damascus'}
+  - {ad: "Suudi Arabistan", desen: 'saudi|riyadh'}
+  - {ad: "Tayvan", desen: 'taiwan|taipei'}
+  - {ad: "Türkiye", desen: 'turkey|türkiye|turkish|ankara|istanbul'}
+  - {ad: "Ukrayna", desen: 'ukrain|kyiv|kiev|odesa|kharkiv|crimea'}
+  - {ad: "Umman", desen: 'oman\b|hormuz'}
+  - {ad: "Ürdün", desen: 'jordan'}
+  - {ad: "Venezuela", desen: 'venezuela|caracas'}
+  - {ad: "Yemen", desen: 'yemen|houthi|sanaa'}
+  - {ad: "Estonya", desen: 'estonia'}

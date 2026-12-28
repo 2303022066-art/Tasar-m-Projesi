@@ -39,6 +39,10 @@ olay_motoru:
   ufuklar: [1, 5]            # Getiri ufukları (iş günü)
   kantiller: [0.10, 0.50, 0.90]
   en_yakin_ornek: 3          # Arayüzde gösterilecek en benzer geçmiş olay sayısı
+  # Haber başlığından otomatik açılan olaylar karşılaştırma havuzuna GİRMEZ (2026-12-28): havuz,
+  # endeks ve resmî kaynaklardan doğrulanmış katalogdur; başlık sınıflandırması ise yanılabilir
+  # (ör. "ECB, bankalara siber saldırı uyarısı" askeri saldırı sayılmıştı).
+  havuz_disi_kaynaklar: [gdelt]
   aktor_oncelikli: true      # Aynı aktörün geçmiş olayları öncelikli kullanılır
   yorum_yon_esigi: 0.55      # etki yorumunda yön: yon_orani >= 0.55 yukarı, <= 0.45 aşağı, arası belirsiz
   # Sızıntı koruması: örnek b'nin h-günlük getirisi, yeni olay bilindiği anda gerçekleşmiş olmalı.
