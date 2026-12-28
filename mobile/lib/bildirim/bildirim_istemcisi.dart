@@ -21,6 +21,8 @@ abstract class BildirimIstemcisi {
   Stream<BildirimMesaji> get onPlandaGelen;
   Stream<BildirimMesaji> get acilan;
   Future<BildirimMesaji?> ilkMesaj();
+  Future<void> konuyaAboneOl(String konu);
+  Future<void> konudanCik(String konu);
 }
 
 BildirimMesaji _cevir(RemoteMessage m) => BildirimMesaji(
@@ -66,4 +68,10 @@ class FirebaseBildirimIstemcisi implements BildirimIstemcisi {
     final m = await _fm.getInitialMessage();
     return m == null ? null : _cevir(m);
   }
+
+  @override
+  Future<void> konuyaAboneOl(String konu) => _fm.subscribeToTopic(konu);
+
+  @override
+  Future<void> konudanCik(String konu) => _fm.unsubscribeFromTopic(konu);
 }

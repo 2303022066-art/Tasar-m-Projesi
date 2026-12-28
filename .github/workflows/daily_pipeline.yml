@@ -45,6 +45,15 @@ jobs:
       - name: Veri çekme + tahmin + gerçekleşen getiri
         if: steps.kontrol.outputs.hazir == 'true'
         run: python -m ml.pipeline.daily_run
+      - name: Günlük özet bildirimi (yalnızca uygulamada açanlara)
+        if: steps.kontrol.outputs.hazir == 'true'
+        continue-on-error: true   # bildirim hatası hattı düşürmez
+        env:
+          FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
+          KURU: ${{ vars.BILDIRIM_KURU_CALISTIRMA }}
+        run: |
+          if [ "$KURU" = "false" ]; then python -m ml.notify.gunluk_ozet
+          else python -m ml.notify.gunluk_ozet --kuru; fi
       - name: Piyasa kaynaklı olay kataloğunu güncelle (GPR/TPU/stres/makro)
         if: steps.kontrol.outputs.hazir == 'true'
         continue-on-error: true   # katalog güncellemesi tahmini düşürmez

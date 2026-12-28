@@ -141,7 +141,14 @@ def test_fiyat_varsayilan(client):
 @vt_gerekli
 @pytest.mark.parametrize(
     "params",
-    [{}, {"limit": 5}, {"yalnizca_onemli": "true"}, {"aktor": "fed"}, {"tur": "yok_boyle_tur"}],
+    [
+        {},
+        {"limit": 5},
+        {"yalnizca_onemli": "true"},
+        {"aktor": "fed"},
+        {"tur": "yok_boyle_tur"},
+        {"dil": "tr"},
+    ],
 )
 def test_haberler(client, params):
     r = client.get("/haberler", params=params)
@@ -154,6 +161,8 @@ def test_haberler(client, params):
         assert all(o["onemli"] for o in ogeler)
     if params.get("aktor"):
         assert all(o["aktor"]["kod"] == "fed" for o in ogeler)
+    if params.get("dil"):
+        assert all(o["dil"] == "tr" for o in ogeler)
     if params.get("tur"):
         assert ogeler == []
     if params.get("limit"):
@@ -239,6 +248,7 @@ def test_takvim(client, gun):
         ("/fiyat", {"gun": "abc"}, "/fiyat"),
         ("/haberler", {"limit": 1000}, "/haberler"),
         ("/haberler", {"aktor": "x" * 49}, "/haberler"),
+        ("/haberler", {"dil": "xx"}, "/haberler"),
         ("/tahmin/isabet", {"ufuk": 3}, "/tahmin/isabet"),
         ("/tahmin/isabet", {"n": 0}, "/tahmin/isabet"),
         ("/takvim", {"gun": 181}, "/takvim"),

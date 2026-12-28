@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../config.dart' as yapilandirma;
 import '../data/repository.dart';
+import '../data/tercihler.dart';
 import '../routes.dart' show bildirimdenRota;
 import 'bildirim_istemcisi.dart';
 
@@ -18,8 +19,15 @@ class BildirimServisi {
     required this.istemci,
     required this.git,
     this.onPlanGosterici,
+    Tercihler? tercihler,
     bool? yapilandirildi,
-  }) : yapilandirildi = yapilandirildi ?? yapilandirma.firebaseYapilandirildi;
+  })  : tercihler = tercihler ?? Tercihler(),
+        yapilandirildi = yapilandirildi ?? yapilandirma.firebaseYapilandirildi;
+
+  /// Sunucudaki ml/notify/gunluk_ozet.py KONU ile aynı olmalı.
+  static const ozetKonusu = 'gunluk_ozet';
+
+  final Tercihler tercihler;
 
   final GramRepository depo;
   final BildirimIstemcisi istemci;
@@ -44,6 +52,7 @@ class BildirimServisi {
         ..add(istemci.onPlandaGelen.listen(_onPlan, onError: _hata));
       final belirtec = await istemci.belirtecAl();
       if (belirtec != null && belirtec.isNotEmpty) await _kaydet(belirtec);
+      if (tercihler.gunlukOzet) await istemci.konuyaAboneOl(ozetKonusu);
       final ilk = await istemci.ilkMesaj();
       if (ilk != null) _ac(ilk);
       return true;
@@ -60,7 +69,33 @@ class BildirimServisi {
     _abonelikler.clear();
   }
 
+  /// Olay bildirimlerini açar/kapatır: cihaz kaydı eklenir ya da silinir. Başarısızsa false
+  /// döner ve tercih değişmez (kullanıcı kapattığını sanıp bildirim almasın).
+  Future<bool> olayBildirimi(bool acik) => _tercihDegistir(() async {
+        final belirtec = await istemci.belirtecAl();
+        if (belirtec == null || belirtec.isEmpty) throw StateError('belirteç yok');
+        acik ? await depo.cihazKaydet(belirtec) : await depo.cihazSil(belirtec);
+        await tercihler.olayBildirimiYaz(acik);
+      });
+
+  /// Günlük özet aboneliği (FCM konusu; sunucuda kişi başına kayıt yok).
+  Future<bool> gunlukOzet(bool acik) => _tercihDegistir(() async {
+        acik ? await istemci.konuyaAboneOl(ozetKonusu) : await istemci.konudanCik(ozetKonusu);
+        await tercihler.gunlukOzetYaz(acik);
+      });
+
+  Future<bool> _tercihDegistir(Future<void> Function() islem) async {
+    try {
+      await islem();
+      return true;
+    } catch (e) {
+      debugPrint('Bildirim tercihi değiştirilemedi: ${e.runtimeType}');
+      return false;
+    }
+  }
+
   Future<void> _kaydet(String belirtec) async {
+    if (!tercihler.olayBildirimi) return; // kullanıcı kapattı: yeniden kaydetme
     try {
       await depo.cihazKaydet(belirtec);
     } catch (e) {

@@ -6,6 +6,7 @@ import 'package:gram_altin/bildirim/bildirim_istemcisi.dart';
 import 'package:gram_altin/bildirim/bildirim_servisi.dart';
 import 'package:gram_altin/config.dart';
 import 'package:gram_altin/data/repository.dart';
+import 'package:gram_altin/data/tercihler.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,6 +44,12 @@ class _SahteIstemci implements BildirimIstemcisi {
     cagri++;
     return ilk;
   }
+
+  final konular = <String>{};
+  @override
+  Future<void> konuyaAboneOl(String konu) async => konular.add(konu);
+  @override
+  Future<void> konudanCik(String konu) async => konular.remove(konu);
 }
 
 class _KayitDepo extends SahteDepo {
@@ -53,6 +60,13 @@ class _KayitDepo extends SahteDepo {
     kayitlar.add(belirtec);
     if (hata) throw const ApiHatasi('x');
     return const Sonuc(null);
+  }
+
+  final silinenler = <String>[];
+  @override
+  Future<void> cihazSil(String belirtec) async {
+    if (hata) throw const ApiHatasi('x');
+    silinenler.add(belirtec);
   }
 }
 
@@ -152,6 +166,62 @@ void main() {
           depo: depo, istemci: _SahteIstemci(), git: (_) {}, yapilandirildi: true);
       expect(await servis.baslat(), isTrue);
       await servis.durdur();
+    });
+
+    test('olay bildirimi kapatılınca kayıt silinir ve açılışta yeniden eklenmez', () async {
+      final depo = _KayitDepo();
+      final tercih = Tercihler();
+      BildirimServisi servis() => BildirimServisi(
+          depo: depo, istemci: _SahteIstemci(), git: (_) {}, tercihler: tercih, yapilandirildi: true);
+      final ilk = servis();
+      await ilk.baslat();
+      expect(await ilk.olayBildirimi(false), isTrue);
+      expect(depo.silinenler, [_belirtec]);
+      expect(tercih.olayBildirimi, isFalse);
+      await ilk.durdur();
+
+      final ikinci = servis();
+      await ikinci.baslat();
+      expect(depo.kayitlar, hasLength(1)); // yalnızca ilk açılıştaki kayıt
+      expect(await ikinci.olayBildirimi(true), isTrue);
+      expect(depo.kayitlar, hasLength(2));
+      await ikinci.durdur();
+    });
+
+    test('sunucuya ulaşılamazsa tercih değişmez', () async {
+      final tercih = Tercihler();
+      final servis = BildirimServisi(
+          depo: _KayitDepo()..hata = true,
+          istemci: _SahteIstemci(), git: (_) {}, tercihler: tercih, yapilandirildi: true);
+      expect(await servis.olayBildirimi(false), isFalse);
+      expect(tercih.olayBildirimi, isTrue);
+    });
+
+    test('günlük özet konu aboneliğini açar ve kapatır', () async {
+      final istemci = _SahteIstemci();
+      final tercih = Tercihler();
+      final servis = BildirimServisi(
+          depo: _KayitDepo(), istemci: istemci, git: (_) {}, tercihler: tercih, yapilandirildi: true);
+      expect(tercih.gunlukOzet, isFalse); // istenmeden bildirim yok
+      await servis.gunlukOzet(true);
+      expect(istemci.konular, {'gunluk_ozet'});
+      expect(tercih.gunlukOzet, isTrue);
+      await servis.gunlukOzet(false);
+      expect(istemci.konular, isEmpty);
+    });
+
+    test('cihazSil DELETE /devices/{belirteç}; 204 dışı hata', () async {
+      late http.Request istek;
+      var kod = 204;
+      final depo = await _depo(MockClient((r) async {
+        istek = r;
+        return http.Response('', kod);
+      }));
+      await depo.cihazSil('a:b/c');
+      expect(istek.method, 'DELETE');
+      expect(istek.url.toString(), 'http://api.test/devices/a%3Ab%2Fc');
+      kod = 500;
+      await expectLater(depo.cihazSil('x'), throwsA(isA<ApiHatasi>()));
     });
 
     test('FB_* tanımları boşsa yapılandırılmamış, hiçbir çağrı yok', () async {

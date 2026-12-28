@@ -5,13 +5,36 @@ import '../config.dart';
 import '../providers.dart';
 import '../renkler.dart';
 
-class AyarlarEkrani extends ConsumerWidget {
+class AyarlarEkrani extends ConsumerStatefulWidget {
   const AyarlarEkrani({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AyarlarEkrani> createState() => _AyarlarEkraniState();
+}
+
+class _AyarlarEkraniState extends ConsumerState<AyarlarEkrani> {
+  bool _bekliyor = false;
+
+  /// Anahtar yalnızca işlem başarılıysa değişir; sunucuya ulaşılamazsa eski hâlinde kalır.
+  Future<void> _degistir(Future<bool> Function() islem) async {
+    setState(() => _bekliyor = true);
+    final tamam = await islem();
+    if (!mounted) return;
+    setState(() => _bekliyor = false);
+    if (!tamam) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ayar değiştirilemedi. Bağlantını kontrol edip yeniden dene.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final r = context.renkler;
     final secili = ref.watch(gorunumProvider);
+    final servis = ref.watch(bildirimServisiProvider);
+    final tercih = ref.watch(tercihlerProvider);
+    final acik = servis != null && !_bekliyor;
 
     Widget dugme(ThemeMode mod, String metin) {
       final buMu = secili == mod;
@@ -40,13 +63,10 @@ class AyarlarEkrani extends ConsumerWidget {
         padding: const EdgeInsets.all(16),
         children: [
           _baslik(r, 'Görünüm'),
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: r.kart,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
+          _kutu(
+            r,
+            const EdgeInsets.all(4),
+            Row(
               children: [
                 dugme(ThemeMode.dark, 'Koyu'),
                 const SizedBox(width: 4),
@@ -57,14 +77,46 @@ class AyarlarEkrani extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 24),
-          _baslik(r, 'Hakkında'),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              color: r.kart,
-              borderRadius: BorderRadius.circular(8),
+          _baslik(r, 'Bildirimler'),
+          _kutu(
+            r,
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_bekliyor) const LinearProgressIndicator(),
+                _anahtar(
+                  'Önemli olaylar',
+                  'Fed ve TCMB faiz kararları ile geçmişte altını belirgin '
+                      'biçimde etkilemiş türden olaylar. Ayda bir iki bildirim.',
+                  servis != null && tercih.olayBildirimi,
+                  acik ? (v) => _degistir(() => servis.olayBildirimi(v)) : null,
+                ),
+                Divider(height: 1, color: r.cizgi),
+                _anahtar(
+                  'Günlük özet',
+                  'Yeni tahmin çıktığında beklenen fiyat aralığı. '
+                      'Sabah 06.00–07.00 arasında, günde en çok bir bildirim.',
+                  servis != null && tercih.gunlukOzet,
+                  acik ? (v) => _degistir(() => servis.gunlukOzet(v)) : null,
+                ),
+                if (servis == null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      'Bu sürümde bildirimler kapalı.',
+                      style: TextStyle(fontSize: 13, color: r.soluk),
+                    ),
+                  ),
+              ],
             ),
-            child: Column(
+          ),
+          const SizedBox(height: 24),
+          _baslik(r, 'Hakkında'),
+          _kutu(
+            r,
+            const EdgeInsets.symmetric(horizontal: 14),
+            Column(
               children: [
                 _satir(r, 'Sürüm', uygulamaSurumu),
                 Divider(height: 1, color: r.cizgi),
@@ -76,6 +128,23 @@ class AyarlarEkrani extends ConsumerWidget {
       ),
     );
   }
+
+  Widget _anahtar(String ad, String aciklama, bool deger, ValueChanged<bool>? degisti) =>
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(ad),
+        subtitle: Text(aciklama),
+        value: deger,
+        onChanged: degisti,
+      );
+
+  /// Material (Container değil): anahtarların dokunma efekti kutunun üstünde görünür.
+  Widget _kutu(Renkler r, EdgeInsets bosluk, Widget cocuk) => Material(
+        color: r.kart,
+        borderRadius: BorderRadius.circular(8),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(padding: bosluk, child: cocuk),
+      );
 
   Widget _baslik(Renkler r, String metin) => Padding(
         padding: const EdgeInsets.only(bottom: 8),

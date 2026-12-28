@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,11 +16,21 @@ double _getiri(double yeni, double eski) => math.log(yeni / eski);
 
 Color _degisimRengi(Renkler r, double d) => d < 0 ? r.dusus : r.yukselis;
 
-class FiyatEkrani extends ConsumerWidget {
+/// Grafik dönemleri: etiket -> işlem günü sayısı.
+const _donemler = {'1 hafta': 6, '1 ay': 22, '1 yıl': fiyatGunSayisi};
+
+class FiyatEkrani extends ConsumerStatefulWidget {
   const FiyatEkrani({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FiyatEkrani> createState() => _FiyatEkraniState();
+}
+
+class _FiyatEkraniState extends ConsumerState<FiyatEkrani> {
+  String _donem = '1 ay';
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Fiyat')),
       body: SonucListesi<FiyatYaniti>(
@@ -35,8 +46,11 @@ class FiyatEkrani extends ConsumerWidget {
 
   List<Widget> _icerik(BuildContext context, FiyatYaniti f) {
     final r = context.renkler;
-    final dolu = f.seri.where((p) => p.gramAltin != null).toList();
-    final son = f.seri.isEmpty ? null : f.seri.last;
+    final hepsi = f.seri.where((p) => p.gramAltin != null).toList();
+    final dolu = hepsi.sublist(math.max(0, hepsi.length - _donemler[_donem]!));
+    // Ons piyasası kapalıyken (ör. Noel) son bilinen değer, günüyle birlikte gösterilir.
+    final sonOns = f.seri.where((p) => p.onsUsd != null).lastOrNull;
+    final sonKur = f.seri.where((p) => p.usdTry != null).lastOrNull;
     final yeterli = dolu.length >= 2;
     final sonDolu = dolu.isEmpty ? null : dolu.last;
     final onceki = yeterli ? dolu[dolu.length - 2] : null;
@@ -60,7 +74,7 @@ class FiyatEkrani extends ConsumerWidget {
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,
         child: Text(
-          son?.gramAltin == null ? '-' : '${sayi(son!.gramAltin!)} TL/gr',
+          sonDolu == null ? '-' : '${sayi(sonDolu.gramAltin!)} TL/gr',
           style: TextStyle(
             fontSize: 38,
             fontWeight: FontWeight.w700,
@@ -77,16 +91,24 @@ class FiyatEkrani extends ConsumerWidget {
             color: _degisimRengi(r, degisim),
           ),
         ),
+      if (sonDolu != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            '${tarihUzun(sonDolu.tarih)} kapanışı. Anlık fiyat değildir.',
+            style: TextStyle(fontSize: 13, color: r.soluk),
+          ),
+        ),
       const SizedBox(height: 18),
       Row(
         children: [
           Expanded(
-            child: _deger(r, 'Ons altın',
-                son?.onsUsd == null ? '-' : '${sayi(son!.onsUsd!)} USD'),
+            child: _deger(r, 'Ons altın${_gunNotu(sonOns, sonDolu)}',
+                sonOns == null ? '-' : '${sayi(sonOns.onsUsd!)} USD'),
           ),
           Expanded(
-            child: _deger(r, 'USD/TRY',
-                son?.usdTry == null ? '-' : sayi(son!.usdTry!, basamak: 4)),
+            child: _deger(r, 'USD/TRY${_gunNotu(sonKur, sonDolu)}',
+                sonKur == null ? '-' : sayi(sonKur.usdTry!, basamak: 4)),
           ),
         ],
       ),
@@ -103,7 +125,26 @@ class FiyatEkrani extends ConsumerWidget {
           ],
         ),
       ],
-      const SizedBox(height: 22),
+      if (sonDolu != null) ...[
+        const SizedBox(height: 18),
+        GramHesaplayici(
+          fiyat: sonDolu.gramAltin!,
+          fark: onceki == null ? null : sonDolu.gramAltin! - onceki.gramAltin!,
+        ),
+      ],
+      const SizedBox(height: 18),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final d in _donemler.keys)
+            ChoiceChip(
+              label: Text(d),
+              selected: d == _donem,
+              onSelected: (_) => setState(() => _donem = d),
+            ),
+        ],
+      ),
+      const SizedBox(height: 10),
       Text(
         'Son ${dolu.length} işlem günü (TL/gr)',
         style: TextStyle(fontSize: 13, color: r.soluk),
@@ -113,13 +154,16 @@ class FiyatEkrani extends ConsumerWidget {
         const Text('Grafik için yeterli veri yok.')
       else ...[
         GramGrafigi(noktalar: dolu),
-        const SizedBox(height: 16),
-        Text(
-          'Günlük değişim',
-          style: TextStyle(fontSize: 13, color: r.soluk),
-        ),
-        const SizedBox(height: 8),
-        GunlukDegisimCubuklari(fiyatlar: fiyatlar),
+        // Bir yılda günlük çubuklar okunmayacak kadar incelir.
+        if (dolu.length <= 60) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Günlük değişim',
+            style: TextStyle(fontSize: 13, color: r.soluk),
+          ),
+          const SizedBox(height: 8),
+          GunlukDegisimCubuklari(fiyatlar: fiyatlar),
+        ],
       ],
       if (etkiVar) ...[
         const SizedBox(height: 18),
@@ -138,6 +182,10 @@ class FiyatEkrani extends ConsumerWidget {
       ),
     ];
   }
+
+  /// Değer gram fiyatından eski bir güne aitse " (24 Aralık)".
+  String _gunNotu(FiyatNoktasi? deger, FiyatNoktasi? gram) =>
+      deger == null || gram == null || deger.tarih == gram.tarih ? '' : ' (${gunAy(deger.tarih)})';
 
   Widget _deger(Renkler r, String baslik, String deger) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,9 +227,107 @@ class FiyatEkrani extends ConsumerWidget {
       );
 }
 
+/// "Elimde şu kadar gram var": son kapanışa göre yaklaşık değer. Miktar telefonda saklanır.
+class GramHesaplayici extends ConsumerStatefulWidget {
+  const GramHesaplayici({super.key, required this.fiyat, required this.fark});
+  final double fiyat;
+
+  /// Önceki güne göre gram başına TL değişim.
+  final double? fark;
+
+  @override
+  ConsumerState<GramHesaplayici> createState() => _GramHesaplayiciState();
+}
+
+class _GramHesaplayiciState extends ConsumerState<GramHesaplayici> {
+  late final TextEditingController _metin;
+  double? _gram;
+
+  @override
+  void initState() {
+    super.initState();
+    _gram = ref.read(tercihlerProvider).gram;
+    _metin = TextEditingController(
+      text: _gram == null ? '' : _gram.toString().replaceAll(RegExp(r'\.0$'), '').replaceAll('.', ','),
+    );
+  }
+
+  @override
+  void dispose() {
+    _metin.dispose();
+    super.dispose();
+  }
+
+  void _degisti(String v) {
+    setState(() => _gram = miktarOku(v));
+    ref.read(tercihlerProvider).gramYaz(_gram);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = context.renkler;
+    final g = _gram;
+    final fark = g == null || widget.fark == null ? null : g * widget.fark!;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: r.kart, borderRadius: BorderRadius.circular(8)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text('Elimdeki altın', style: TextStyle(fontSize: 15)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: _metin,
+                  onChanged: _degisti,
+                  textAlign: TextAlign.right,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    LengthLimitingTextInputFormatter(9),
+                  ],
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    hintText: '0',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text('gram', style: TextStyle(fontSize: 15, color: r.soluk)),
+            ],
+          ),
+          if (g != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              '≈ ${sayi(g * widget.fiyat, basamak: 0)} TL',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+            ),
+            if (fark != null)
+              Text(
+                '${fark < 0 ? '−' : '+'}${sayi(fark.abs(), basamak: 0)} TL önceki güne göre',
+                style: TextStyle(fontSize: 13, color: _degisimRengi(r, fark)),
+              ),
+            const SizedBox(height: 4),
+            Text(
+              'Teorik değerdir; kuyumcu ve banka fiyatı farklı olur.',
+              style: TextStyle(fontSize: 12, color: r.soluk),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class GramGrafigi extends StatelessWidget {
   const GramGrafigi({super.key, required this.noktalar});
   final List<FiyatNoktasi> noktalar;
+
+  /// Grafikte dokunulan gün: "4 Aralık: 6.180 TL".
+  static String dokunmaMetni(FiyatNoktasi p) =>
+      '${gunAy(p.tarih)}: ${sayi(p.gramAltin!, basamak: 0)} TL';
 
   @override
   Widget build(BuildContext context) {
@@ -222,6 +368,25 @@ class GramGrafigi extends StatelessWidget {
                 ],
               ),
               borderData: FlBorderData(show: false),
+              lineTouchData: LineTouchData(
+                touchTooltipData: LineTouchTooltipData(
+                  maxContentWidth: 200,
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  getTooltipColor: (_) => r.cizgi,
+                  getTooltipItems: (noktalari) => [
+                    for (final n in noktalari)
+                      LineTooltipItem(
+                        dokunmaMetni(noktalar[n.x.toInt()]),
+                        TextStyle(
+                          fontSize: 13,
+                          color: r.yazi,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               titlesData: FlTitlesData(
                 topTitles: const AxisTitles(),
                 rightTitles: const AxisTitles(),
@@ -244,7 +409,13 @@ class GramGrafigi extends StatelessWidget {
                       final i = v.toInt();
                       if (i < 0 || i >= noktalar.length) return const SizedBox();
                       final p = noktalar[i].tarih.split('-');
-                      return Text('${p[2]}.${p[1]}', style: eksenYazisi);
+                      // Bir yıllık grafikte gün yerine ay ve yıl: "Ara 26".
+                      return Text(
+                        noktalar.length > 60
+                            ? '${ayKisa(int.parse(p[1]))} ${p[0].substring(2)}'
+                            : '${p[2]}.${p[1]}',
+                        style: eksenYazisi,
+                      );
                     },
                   ),
                 ),

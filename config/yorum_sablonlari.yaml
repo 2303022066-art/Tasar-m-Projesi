@@ -62,24 +62,28 @@ kanal_ifadeleri:
   karma: "ons altın ve dolar/TL"
 
 sablonlar:
-  varsayilan: "{tur_adi}: Geçmişte bu tür olaylar gram altını {kanal} kanalı üzerinden etkilemiştir (yön: {yon})."
-  ust_tur_kullanildi: "{tur_adi}: Benzer olay sayısı az olduğundan daha geniş grup olan \"{ust_tur_adi}\" kapsamındaki geçmiş olaylar kullanılmıştır. Bu olaylar gram altını {kanal} kanalı üzerinden etkilemiştir (yön: {yon})."
+  # 2026-12-28: "(yön: yukarı)" ifadesi kaldırıldı. %55 gibi zayıf bir oranı kesin yön gibi gösteriyor
+  # ve "altın sert düştü" haberinin altında çelişkili duruyordu. Artık sayı ve taban oran yazılır.
+  varsayilan: "{tur_adi}: Geçmişteki {n} benzer olaydan {k} tanesinde gram altın 1 işlem gününde yükseldi ({oran}).{taban_notu} Etki daha çok {kanal} üzerinden geldi."
+  ust_tur_kullanildi: "{tur_adi}: Benzer olay sayısı az olduğundan daha geniş grup olan \"{ust_tur_adi}\" kapsamındaki geçmiş olaylar kullanılmıştır. Bu {n} olaydan {k} tanesinde gram altın 1 işlem gününde yükseldi ({oran}).{taban_notu} Etki daha çok {kanal} üzerinden geldi."
+  taban_notu: " Herhangi bir günde bu oran {taban}."
   yetersiz_veri: "{tur_adi}: Geçmişte yeterli sayıda benzer olay bulunmadığından yön değerlendirmesi yapılmamıştır."
   bildirim_olay: "Olay Uyarısı ({tur_adi}): Geçmiş {n} benzer olaydan {k} tanesinde gram altın yükseldi (tipik değişim: {tipik}). {bildirim_uyari}"
+  bildirim_ozet: "{gun} için gram altında beklenen aralık {alt} – {ust} TL (son kapanış {son} TL). {bildirim_uyari}"
   bildirim_tahmin: "Günlük Tahmin: Modelin gram altın için olasılık değerlendirmesi: yükseliş {olasilik}, yön: {yon}. {bildirim_uyari}"
-
-# Tür bazlı özel metinler (varsayılanın yerine geçer). Anahtar: olay_turleri.yaml `kod` değeri.
-tur_ozel:
-  fed_faiz_indirimi: "{tur_adi}: Geçmiş Fed faiz indirimlerinde gram altın, {kanal} kanalı üzerinden etkilenmiştir (yön: {yon})."
-  tcmb_faiz_artirimi: "{tur_adi}: Geçmiş TCMB faiz artırımlarında gram altın, özellikle {kanal} kanalı üzerinden etkilenmiştir (yön: {yon})."
-  jeopolitik_eylem: "{tur_adi}: Geçmişteki benzer jeopolitik gelişmelerde gram altın, {kanal} kanalı üzerinden etkilenmiştir (yön: {yon})."
-  mb_altin_alimi: "{tur_adi}: Merkez bankası altın alımı haberlerinden sonra gram altın, {kanal} kanalı üzerinden etkilenmiştir (yön: {yon})."
 
 degiskenler:
   tur_adi: "Olay türünün Türkçe adı (olay_turleri.yaml `ad`)."
   ust_tur_adi: "Üst türün Türkçe adı (olay_turleri.yaml `ust_turler.*.ad`)."
   kanal: "Etkinin ağırlıklı geçtiği kanal; kanal_ifadeleri içinden (ons, kur, karma)."
   yon: "Geçmiş etkinin yönü; yon_ifadeleri içinden (yukari, asagi, belirsiz)."
+  gun: "Tahminin hedef günü (örn. 28 Aralık)."
+  alt: "Beklenen aralığın alt ucu, TL."
+  ust: "Beklenen aralığın üst ucu, TL."
+  son: "Tahminin dayandığı son kapanış, TL."
+  oran: "Yükseliş oranı, tam yüzde (örn. %55)."
+  taban: "Aynı oranın olaydan bağımsız, bütün günlerdeki değeri (örn. %55)."
+  taban_notu: "Taban oran cümlesi; taban bilinmiyorsa boş."
   n: "Karşılaştırılan geçmiş benzer olay sayısı (tam sayı, ek almaz)."
   k: "Bu olaylardan gram altının yükseldiği olay sayısı (tam sayı, ek almaz)."
   tipik: "Tipik (medyan) getiri, yüzde işaretiyle biçimlenmiş metin (örn. %0,8)."

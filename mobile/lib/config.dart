@@ -31,4 +31,4 @@ bool get firebaseYapilandirildi => fbApiKey.isNotEmpty &&
     fbProjectId.isNotEmpty;
 
 /// Ayarlar › Hakkında'da görünür. pubspec.yaml'daki `version` ile aynı tutulur (test denetler).
-const String uygulamaSurumu = '0.5.1';
+const String uygulamaSurumu = '0.5.2';

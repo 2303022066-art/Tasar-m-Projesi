@@ -27,13 +27,17 @@ class SahteDepo implements GramRepository {
         _isabet = isabetJson ?? fixture('tahmin_isabet');
 
   final Map<String, dynamic> _tahmin, _fiyat, _haber, _isabet;
+  String? istenenDil;
 
   @override
   Future<Sonuc<FiyatYaniti>> fiyat({int gun = 30}) async =>
       Sonuc(FiyatYaniti.fromJson(_fiyat));
   @override
-  Future<Sonuc<HaberListesi>> haberler({int limit = 50, bool yalnizcaOnemli = false}) async =>
-      Sonuc(HaberListesi.fromJson(_haber));
+  Future<Sonuc<HaberListesi>> haberler({int limit = 50, bool yalnizcaOnemli = false, String? dil}) async {
+    istenenDil = dil;
+    return Sonuc(HaberListesi.fromJson(_haber));
+  }
+
   @override
   Future<Sonuc<GuncelTahmin>> guncelTahmin() async =>
       Sonuc(GuncelTahmin.fromJson(_tahmin));
@@ -48,6 +52,8 @@ class SahteDepo implements GramRepository {
       Sonuc(OlayDetay.fromJson(fixture('olay_274')));
   @override
   Future<Sonuc<void>> cihazKaydet(String belirtec) async => const Sonuc(null);
+  @override
+  Future<void> cihazSil(String belirtec) async {}
 }
 
 Widget uygulama(GramRepository depo, {String baslangic = '/fiyat'}) {

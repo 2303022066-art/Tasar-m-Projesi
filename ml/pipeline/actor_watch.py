@@ -16,7 +16,8 @@ varsa, takvimdeki resmî kayıttan bir karar adayı (haber.kaynak = rss:tcmb_ppk
 yönü yine EVDS belirler.
 İSTİSNA (resmî karar): TCMB PPK kararı haberleri (kaynaklar.yaml `tcmb_ppk_karari: true`) duygu
 eşiğinden MUAF önemli sayılır; tür başlıktan değil EVDS serisinden belirlenir
-(ml/events/tcmb_karar).
+(ml/events/tcmb_karar). Takvimdeki toplantıdan hemen sonra gelen Fed faiz kararı haberleri de
+muaftır (olay_isle.resmi_karar_mi): "Fed holds rates" nötr puan alır ama önemlidir.
 Çıkış kodu: tüm kaynaklar başarısızsa 1, aksi halde 0.
 """
 
@@ -50,7 +51,7 @@ from ml.common.zaman import TSI
 from ml.events import duygu, tcmb_karar
 from ml.events.classifier import aktor_bul, kucuk, olay_aktoru, tur_bul
 from ml.events.event_engine import etkili_tarih
-from ml.events.olay_isle import Baglam, baglam_yukle, olay_isle
+from ml.events.olay_isle import Baglam, baglam_yukle, olay_isle, resmi_karar_mi
 from ml.features.calendar_align import tr_is_gunleri
 
 log = logging.getLogger("gram_altin")
@@ -344,15 +345,28 @@ def haberleri_isle(
     if not yeni:
         return baglam
 
-    skorlar = duygu.skorla([duygu.metin_hazirla(h.baslik, h.ozet) for _, h in yeni])
-    for (haber_id, h), (skor, etiket) in zip(yeni, skorlar, strict=True):
+    # FinBERT yalnızca İngilizce bilir; Türkçe başlıkların hepsine "nötr" diyordu (28.12.2026:
+    # 171/171). Anlamsız etiket yerine Türkçe haberde duygu boş bırakılır.
+    puanli = [(i, h) for i, h in yeni if h.dil != "tr"]
+    skorlar = dict(
+        zip(
+            (i for i, _ in puanli),
+            duygu.skorla([duygu.metin_hazirla(h.baslik, h.ozet) for _, h in puanli]),
+            strict=True,
+        )
+    )
+    for haber_id, h in yeni:
+        skor, etiket = skorlar.get(haber_id, (None, None))
         metin = duygu.metin_hazirla(h.baslik, h.ozet)
         if ppk:
             a_kod, t_kod, onemli = "tcmb", None, False
         else:
             a_kod = aktor_bul(metin)
             t_kod = tur_bul(metin, a_kod)
-            onemli = bool(a_kod and t_kod and abs(skor) >= esik)
+            onemli = bool(a_kod and t_kod) and (
+                (skor is not None and abs(skor) >= esik)
+                or resmi_karar_mi(conn, t_kod, olay_aktoru(t_kod, a_kod), h.yayin_zamani)
+            )
         olay_id = None
         if onemli:
             sayac.onemli += 1

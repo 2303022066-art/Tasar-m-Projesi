@@ -18,6 +18,20 @@ bildirim:
   # aşırı özgüvenli (FAZ_2 §2) → model olasılığına bağlı bildirim KAPALI başlar.
   # Yalnızca olay motoru (|B| >= min_ornek ve yon_orani eşikleri) bildirim tetikler.
   model_olasilik_bildirimi: false
+  # 2026-12-28: %70/%30 kuralını 2025'ten beri yalnızca Fed faiz indirimleri geçti (diğer türlerin
+  # yükseliş oranı %39-66, sıradan bir gün %55). Eşiği düşürmek yön bilgisi taşımayan bildirim
+  # üretirdi. Bunun yerine takvimde yeri olan resmî faiz kararları orandan bağımsız bildirilir;
+  # haber kaynaklı gürültülü türlerde (ticaret, jeopolitik) sıkı kural sürer.
+  gunluk_ozet: true          # Uygulamada açan kullanıcılara günlük tahmin özeti (FCM konusu)
+  resmi_karar_turleri:
+    - fed_faiz_indirimi
+    - fed_faiz_artirimi
+    - fed_faiz_sabit
+    - tcmb_faiz_indirimi
+    - tcmb_faiz_artirimi
+    - tcmb_faiz_sabit
+  resmi_karar_saat: 36       # Haber, takvimdeki karar anından en çok bu kadar saat sonra olmalı
+  resmi_karar_tekrar_gun: 3  # Aynı kurumun kararı bu süre içinde bir kez bildirilir
 
 # Olay etki motoru (benzer geçmiş olaylardan dağılım çıkarımı)
 olay_motoru:

@@ -11,7 +11,6 @@ from functools import cache
 from typing import Any
 
 from ml.common.ayarlar import yukle
-from ml.events.event_engine import yorum_yonu
 
 UFUK_BILDIRIM = 1
 
@@ -44,6 +43,11 @@ def yuzde_metni(log_getiri: float) -> str:
     return f"{isaret}%{abs(yuzde):.1f}".replace(".", ",")
 
 
+def oran_metni(oran: float) -> str:
+    """0.552 → '%55'."""
+    return f"%{round(100 * oran)}"
+
+
 def _doldur(sablon: str, degerler: dict[str, Any]) -> str:
     try:
         return sablon.format_map(degerler)
@@ -52,7 +56,11 @@ def _doldur(sablon: str, degerler: dict[str, Any]) -> str:
 
 
 def etki_yorumu(tur_kod: str, sonuc: dict) -> str:
-    """Motor sonucundan tarafsız etki yorumu (h=1 ufku esas alınır)."""
+    """Motor sonucundan tarafsız etki yorumu (h=1 ufku esas alınır).
+
+    sonuc["taban_orani"] varsa aynı oranın sıradan bir gündeki değeri de yazılır: "%55 yükseldi"
+    tek başına bilgi gibi görünür, oysa gram altın zaten günlerin yaklaşık %55'inde yükselir.
+    """
     s = yukle("yorum_sablonlari")
     sab = s["sablonlar"]
     u = _ufuk(sonuc)
@@ -64,15 +72,15 @@ def etki_yorumu(tur_kod: str, sonuc: dict) -> str:
     }
     if u is None or not u.get("yeterli_veri"):
         return _doldur(sab["yetersiz_veri"], deg)
-    esik = yukle("esikler")["olay_motoru"]["yorum_yon_esigi"]
-    yon = yorum_yonu(u["yon_orani"], esik)
-    deg["yon"] = s["yon_ifadeleri"][yon]
+    deg["n"] = int(u["ornek_sayisi"])
+    deg["k"] = round(u["yon_orani"] * u["ornek_sayisi"])
+    deg["oran"] = oran_metni(u["yon_orani"])
+    taban = sonuc.get("taban_orani")
+    deg["taban_notu"] = (
+        "" if taban is None else _doldur(sab["taban_notu"], {"taban": oran_metni(taban)})
+    )
     deg["kanal"] = s["kanal_ifadeleri"][u.get("baskin_kanal") or "karma"]
-    if u.get("ust_tur_kullanildi"):
-        sablon = sab["ust_tur_kullanildi"]
-    else:
-        sablon = s.get("tur_ozel", {}).get(tur_kod, sab["varsayilan"])
-    return _doldur(sablon, deg)
+    return _doldur(sab["ust_tur_kullanildi" if u.get("ust_tur_kullanildi") else "varsayilan"], deg)
 
 
 def bildirim_metni(tur_kod: str, sonuc: dict) -> str:

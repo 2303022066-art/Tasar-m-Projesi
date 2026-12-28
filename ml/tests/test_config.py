@@ -144,8 +144,8 @@ def test_sablonlarda_yasakli_ifade_yok():
     kelimeler = [tr_kucuk(k) for k in s["yasak_kelimeler"]]
     regexler = [re.compile(r, re.IGNORECASE) for r in s["yasak_kalip_regex"]]
     kelime_regex = [re.compile(r"(?<!\w)" + re.escape(k) + r"(?!\w)") for k in kelimeler]
-    assert s["sablonlar"] and s["tur_ozel"]
-    for metin in list(metinler(s["sablonlar"])) + list(metinler(s["tur_ozel"])):
+    assert s["sablonlar"]
+    for metin in metinler(s["sablonlar"]):
         kucuk = tr_kucuk(metin)
         for r in kelime_regex + regexler:
             assert not r.search(kucuk), (metin, r.pattern)
@@ -182,7 +182,7 @@ def test_uyari_metinleri():
 def test_sablon_yer_tutucular_tanimli():
     s = yukle("yorum_sablonlari")
     tanimli = set(s["degiskenler"])
-    for metin in list(metinler(s["sablonlar"])) + list(metinler(s["tur_ozel"])):
+    for metin in metinler(s["sablonlar"]):
         for ad in re.findall(r"\{(\w+)\}", metin):
             assert ad in tanimli, (metin, ad)
     assert set(s["yon_ifadeleri"]) == {"yukari", "asagi", "belirsiz"}
@@ -193,10 +193,9 @@ def test_sablon_yer_tutucular_tanimli():
         "yetersiz_veri",
         "bildirim_olay",
         "bildirim_tahmin",
+        "bildirim_ozet",
+        "taban_notu",
     } <= set(s["sablonlar"])
-    assert len(s["tur_ozel"]) >= 3
-    kodlar = set(BEKLENEN_TURLER)
-    assert set(s["tur_ozel"]) <= kodlar
 
 
 def test_esik_degerleri():

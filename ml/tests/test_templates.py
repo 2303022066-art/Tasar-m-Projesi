@@ -74,11 +74,17 @@ def test_bildirimde_uyari_var():
     assert "12" in m and "10" in m  # n=12, k=round(0,8*12)=10
 
 
-def test_yon_ve_kanal_ifadeleri():
+def test_yorum_sayi_ve_taban_oran_yazar():
+    s = {**_sonuc("yukari"), "taban_orani": 0.549}
+    m = etki_yorumu("fed_faiz_artirimi", s)
+    assert "12 benzer olaydan 10 tanesinde" in m and "(%80)" in m
+    assert "Herhangi bir günde bu oran %55." in m
+    assert "yön:" not in m  # zayıf oran kesin yön gibi gösterilmez
+    assert "Herhangi" not in etki_yorumu("fed_faiz_artirimi", _sonuc("yukari"))
+
+
+def test_kanal_ifadeleri():
     s = yukle("yorum_sablonlari")
-    assert "yukarı" in etki_yorumu("fed_faiz_artirimi", _sonuc("yukari"))
-    assert "aşağı" in etki_yorumu("fed_faiz_artirimi", _sonuc("asagi"))
-    assert "belirgin değil" in etki_yorumu("fed_faiz_artirimi", _sonuc("belirsiz"))
     assert s["kanal_ifadeleri"]["karma"] in etki_yorumu(
         "fed_faiz_sabit", _sonuc("yukari", kanal=None)
     )
@@ -94,10 +100,6 @@ def test_yetersiz_ve_ust_tur():
     assert "Parasal Gevşeme" in ust
     with pytest.raises(ValueError):
         bildirim_metni("fed_faiz_indirimi", _sonuc("yukari", yeterli=False))
-
-
-def test_tur_ozel_sablon_kullanilir():
-    assert "Geçmiş Fed faiz indirimlerinde" in etki_yorumu("fed_faiz_indirimi", _sonuc("yukari"))
 
 
 def test_sayi_bicimi():

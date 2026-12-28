@@ -34,7 +34,7 @@ class OlayEkrani extends ConsumerWidget {
               icerik: (context, o) => _icerik(context, o),
             ),
           ),
-          const YasalUyariSeridi(),
+          const SafeArea(top: false, child: YasalUyariSeridi()),
         ],
       ),
     );
