@@ -26,6 +26,7 @@ Future<void> main() async {
       retry: (_, _) => null,
       overrides: [
         repositoryProvider.overrideWithValue(depo),
+        tercihlerProvider.overrideWithValue(prefs),
       ],
       child: GramAltinUygulamasi(router: router, mesajAnahtari: mesajAnahtari),
     ),

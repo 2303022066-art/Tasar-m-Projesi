@@ -3,10 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../app.dart';
 import '../models/models.dart';
 import '../providers.dart';
+import '../renkler.dart';
 import '../util/format.dart';
+import 'beklentiler.dart';
 import 'ortak.dart';
 
 Future<void> disBaglantiAc(String? url) async {
@@ -23,32 +24,87 @@ String _kaynakAdi(Haber haber) {
   return site.startsWith('www.') ? site.substring(4) : site;
 }
 
-class HaberlerEkrani extends ConsumerWidget {
+class HaberlerEkrani extends StatefulWidget {
   const HaberlerEkrani({super.key});
+
+  @override
+  State<HaberlerEkrani> createState() => _HaberlerEkraniState();
+}
+
+class _HaberlerEkraniState extends State<HaberlerEkrani> {
+  bool _beklentiler = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Haberler')),
+      body: Column(
+        children: [
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: context.renkler.kart,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                Expanded(child: _dugme('Son haberler', false)),
+                const SizedBox(width: 4),
+                Expanded(child: _dugme('Beklentiler', true)),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _beklentiler ? const BeklentilerListesi() : const _HaberAkisi(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dugme(String metin, bool beklentiler) {
+    final secili = _beklentiler == beklentiler;
+    return Semantics(
+      selected: secili,
+      child: TextButton(
+        onPressed: () => setState(() => _beklentiler = beklentiler),
+        style: TextButton.styleFrom(
+          backgroundColor: secili ? sariRenk : Colors.transparent,
+          foregroundColor: secili ? sariUstuYazi : context.renkler.yazi,
+          minimumSize: const Size.fromHeight(46),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+        child: Text(metin),
+      ),
+    );
+  }
+}
+
+class _HaberAkisi extends ConsumerWidget {
+  const _HaberAkisi();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final onemli = ref.watch(onemliFiltresiProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Haberler')),
-      body: SonucListesi<HaberListesi>(
-        deger: ref.watch(haberlerProvider),
-        yenile: () async {
-          ref.invalidate(haberlerProvider);
-          await ref.read(haberlerProvider.future);
-        },
-        ust: [
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Yalnızca önemli'),
-            value: onemli,
-            onChanged: (v) => ref.read(onemliFiltresiProvider.notifier).ayarla(v),
-          ),
-        ],
-        icerik: (context, liste) => liste.ogeler.isEmpty
-            ? [const Padding(padding: EdgeInsets.all(24), child: Text('Gösterilecek haber yok.'))]
-            : [for (final h in liste.ogeler) HaberKarti(haber: h)],
-      ),
+    return SonucListesi<HaberListesi>(
+      deger: ref.watch(haberlerProvider),
+      yenile: () async {
+        ref.invalidate(haberlerProvider);
+        await ref.read(haberlerProvider.future);
+      },
+      ust: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Yalnızca önemli'),
+          value: onemli,
+          onChanged: (v) => ref.read(onemliFiltresiProvider.notifier).ayarla(v),
+        ),
+      ],
+      icerik: (context, liste) => liste.ogeler.isEmpty
+          ? [const Padding(padding: EdgeInsets.all(24), child: Text('Gösterilecek haber yok.'))]
+          : [for (final h in liste.ogeler) HaberKarti(haber: h)],
     );
   }
 }
@@ -67,19 +123,20 @@ class HaberKarti extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final r = context.renkler;
     final duygu = duyguMetni(haber.duyguEtiketi);
     final etiketler = <Widget>[
       if (haber.onemli)
-        const _Etiket(metin: 'Önemli', renk: sariRenk, ikon: Icons.priority_high),
+        _Etiket(metin: 'Önemli', renk: r.vurgu, ikon: Icons.priority_high),
       if (duygu.isNotEmpty)
         _Etiket(
           metin: duygu,
-          renk: _duyguRengi(haber.duyguEtiketi),
+          renk: _duyguRengi(r, haber.duyguEtiketi),
           ikon: _duyguIkonu(haber.duyguEtiketi),
         ),
       if (haber.aktor != null)
-        _Etiket(metin: haber.aktor!.ad, renk: yaziRengi, ikon: Icons.account_balance),
-      if (haber.olayTuru != null) _Etiket(metin: haber.olayTuru!.ad, renk: yaziRengi),
+        _Etiket(metin: haber.aktor!.ad, renk: r.yazi, ikon: Icons.account_balance),
+      if (haber.olayTuru != null) _Etiket(metin: haber.olayTuru!.ad, renk: r.yazi),
     ];
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -94,7 +151,7 @@ class HaberKarti extends StatelessWidget {
             children: [
               Text(
                 '${_kaynakAdi(haber)} · ${tsiTarihSaat(haber.yayinZamani)}',
-                style: const TextStyle(fontSize: 12, color: solukYaziRengi),
+                style: TextStyle(fontSize: 12, color: r.soluk),
               ),
               const SizedBox(height: 6),
               Text(
@@ -111,7 +168,7 @@ class HaberKarti extends StatelessWidget {
                   haber.etkiYorumu!,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13, height: 1.4, color: solukYaziRengi),
+                  style: TextStyle(fontSize: 13, height: 1.4, color: r.soluk),
                 ),
               ],
               if (etiketler.isNotEmpty) ...[
@@ -125,10 +182,10 @@ class HaberKarti extends StatelessWidget {
     );
   }
 
-  Color _duyguRengi(String? e) => switch (e) {
-        'pozitif' => yukselisRengi,
-        'negatif' => dususRengi,
-        _ => solukYaziRengi,
+  Color _duyguRengi(Renkler r, String? e) => switch (e) {
+        'pozitif' => r.yukselis,
+        'negatif' => r.dusus,
+        _ => r.soluk,
       };
 
   IconData _duyguIkonu(String? e) => switch (e) {
@@ -147,10 +204,11 @@ class _Etiket extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final r = context.renkler;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
-        color: cizgiRengi,
+        color: r.cizgi,
         borderRadius: BorderRadius.circular(4),
       ),
       child: Row(
