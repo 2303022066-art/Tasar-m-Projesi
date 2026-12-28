@@ -83,11 +83,60 @@ def etki_yorumu(tur_kod: str, sonuc: dict) -> str:
     return _doldur(sab["ust_tur_kullanildi" if u.get("ust_tur_kullanildi") else "varsayilan"], deg)
 
 
-def gelisme_metni(ulke: str) -> str:
-    """Son dakika bildirimi: ne olduğunu söyler, yön iddia etmez (ml.events.son_dakika)."""
+def _sayim(d: dict, taban: float, ek: str = "") -> dict[str, Any]:
+    return {
+        f"n{ek}": d["n"],
+        f"k{ek}": d["k"],
+        f"oran{ek}": oran_metni(d["k"] / d["n"]) if d["n"] else "-",
+        f"taban{ek}": oran_metni(taban),
+    }
+
+
+def gelisme_metni(ulke: str, d: dict | None = None, piyasa: dict | None = None) -> str:
+    """Son dakika bildirimi: ne oldu, geçmişe göre ilk gün eğilimi ve dayanağı, piyasanın hâli.
+
+    d: ml.events.saldiri.degerlendir çıktısı; piyasa: {"ons": oran, "dxy": oran}. İkisi de isteğe
+    bağlıdır: hesaplanamazsa bildirim yönsüz gider.
+    """
     s = yukle("yorum_sablonlari")
-    deg = {"ulke": ulke, "bildirim_uyari": s["bildirim_uyari"]}
-    return _doldur(s["sablonlar"]["bildirim_gelisme"], deg)
+    sab = s["sablonlar"]
+    parca = {"beklenti": sab["gelisme_beklenti_yok"], "piyasa": "", "ters": ""}
+    if d is not None:
+        deg = _sayim(d["ilk"], d["taban"])
+        if d["yon"] is None:
+            parca["beklenti"] = _doldur(sab["gelisme_yon_yok"], deg)
+        else:
+            deg["yon"] = s["yon_ifadeleri"][d["yon"]]
+            parca["beklenti"] = _doldur(sab["gelisme_yon"], deg)
+    if piyasa is not None:
+        esik = yukle("son_dakika")["yon"]["belirgin_hareket"]
+        ons, dxy = piyasa["ons"], piyasa["dxy"]
+        dolar = ons <= -esik and dxy >= esik
+        kalip = sab["gelisme_piyasa_dolar_guclu" if dolar else "gelisme_piyasa"]
+        parca["piyasa"] = _doldur(
+            kalip, {"ons": yuzde_metni(math.log1p(ons)), "dxy": yuzde_metni(math.log1p(dxy))}
+        )
+        yon = d["yon"] if d is not None else None
+        if (yon == "yukari" and ons <= -esik) or (yon == "asagi" and ons >= esik):
+            parca["ters"] = sab["gelisme_ters"]
+    return _doldur(
+        sab["bildirim_gelisme"], {"ulke": ulke, "bildirim_uyari": s["bildirim_uyari"], **parca}
+    )
+
+
+def saldiri_yorumu(d: dict) -> str:
+    """Olay sayfası metni: eğilim ve dayanağı (ml.events.saldiri.degerlendir çıktısından)."""
+    s = yukle("yorum_sablonlari")
+    sab = s["sablonlar"]
+    bas = (
+        sab["saldiri_yon_yok"]
+        if d["yon"] is None
+        else _doldur(sab["saldiri_yon"], {"yon": s["yon_ifadeleri"][d["yon"]]})
+    )
+    deg = _sayim(d["ilk"], d["taban"]) | _sayim(d["bes"], d["taban_5"], "5")
+    for ek, ad in (("s", "sinirli"), ("g", "genis"), ("d", "dolar_guclu")):
+        deg |= {f"n{ek}": d[ad]["n"], f"k{ek}": d[ad]["k"]}
+    return bas + _doldur(sab["saldiri_dayanak"], deg)
 
 
 def bildirim_metni(tur_kod: str, sonuc: dict) -> str:

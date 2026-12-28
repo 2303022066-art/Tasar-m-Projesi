@@ -58,6 +58,7 @@ flowchart LR
 | `ml/pipeline/` | `daily_run` (günlük hat), `actor_watch` (tarama), `ilk_kurulum` (boş veri tabanını doldurur) |
 | `ml/notify/fcm.py` | Bildirim gönderimi (giden kutusu) |
 | `ml/events/son_dakika.py` | Büyük askeri saldırılarda "Önemli gelişme" bildirimi |
+| `ml/events/saldiri.py` | Saldırı sonrası yön ve dayanağı: geçmiş saldırılar + piyasanın o anki hareketi |
 | `ml/notify/gunluk_ozet.py` | İsteğe bağlı günlük özet bildirimi (FCM konusu `gunluk_ozet`) |
 | `ml/tests/` | Python testleri |
 | `backend/` | FastAPI uygulaması, `openapi.yaml`, Dockerfile, API testleri ve yük testi |
@@ -171,7 +172,9 @@ Not: Herkese açık depolarda 60 gün hiç commit olmazsa GitHub zamanlanmış i
 ## 7. Bildirimler: nasıl çalışıyor?
 
 1. Uygulama açılınca FCM belirtecini `POST /devices` ile kaydeder (`cihaz` tablosu).
-2. Aktör taraması önemli bir olay bulup benzer olay motoru yeterli sinyal verirse `bildirim_log` tablosuna bir kayıt yazar. Üç yol var: (a) en az 8 benzer olay ve yükseliş oranı %70'in üstünde ya da %30'un altında; (b) 28.12.2026'dan beri, takvimdeki toplantıdan sonraki 36 saat içinde gelen Fed/TCMB faiz kararı, orandan bağımsız (`resmi_karar_turleri`). (b) eklendi, çünkü 2025'ten beri (a) kuralını yalnızca Fed faiz indirimleri geçti; sıradan bir günde oran zaten %55. (c) 28.12.2026'dan beri **son dakika**: yeni bir askeri saldırıyı 3 saat içinde en az 20 farklı başlık yazarsa "Önemli gelişme (ülke)" bildirimi (`ml/events/son_dakika.py`, ayarlar `config/son_dakika.yaml`). Yön iddia etmez, aynı ülke için 3 günde bir kez gider, süren savaşlar elenir. Eşik 16–28 Aralık 2026 arasındaki bütün GKG dosyalarında ölçüldü: 9 günde yalnızca Küba saldırısını 11.15'te yakaladı. Örnek tek büyük olay olduğu için eşik ileride yeniden bakılmalı.
+2. Aktör taraması önemli bir olay bulup benzer olay motoru yeterli sinyal verirse `bildirim_log` tablosuna bir kayıt yazar. Üç yol var: (a) en az 8 benzer olay ve yükseliş oranı %70'in üstünde ya da %30'un altında; (b) 28.12.2026'dan beri, takvimdeki toplantıdan sonraki 36 saat içinde gelen Fed/TCMB faiz kararı, orandan bağımsız (`resmi_karar_turleri`). (b) eklendi, çünkü 2025'ten beri (a) kuralını yalnızca Fed faiz indirimleri geçti; sıradan bir günde oran zaten %55. (c) 28.12.2026'dan beri **son dakika**: yeni bir askeri saldırıyı 3 saat içinde en az 20 farklı başlık yazarsa "Önemli gelişme (ülke)" bildirimi (`ml/events/son_dakika.py`, ayarlar `config/son_dakika.yaml`). Aynı ülke için 3 günde bir kez gider, süren savaşlar elenir. Eşik 16–28 Aralık 2026 arasındaki bütün GKG dosyalarında ölçüldü: 9 günde yalnızca Küba saldırısını 11.15'te yakaladı. Örnek tek büyük olay olduğu için eşik ileride yeniden bakılmalı.
+
+   **Saldırı bildirimindeki yön** `config/katalog/askeri_saldirilar.csv` listesinden hesaplanır (kaynaklı, fiyatlara bakılmadan seçildi; yeni saldırılar elle eklenir). 28.12.2026 ölçümü: 41 saldırının 28'inde gram altın ilk kapanışta yükseldi (%68, sıradan günde %54; p=0,08). Kısa operasyonlarda 16/23, uzun savaşlarda 12/18. "Dolar güçlenince altın düşer" beklentisi tutmadı: dolar endeksinin yükseldiği 27 olayın 18'inde gram yine yükseldi. 5 gün sonunda fark yok (23/41). Bulgu zayıftır: tarihi doğrulanamayan 11 olay da katılınca (9 ek örnek) 32/50 (p=0,20), 2015–2021 arasında 9/16, 2022'den sonra 19/25. Bu yüzden metin hep "zayıf eğilim" der ve sayıları yazar; p < 0,10 değilse yön hiç yazılmaz.
 3. Veri tabanı işlemi commit edildikten sonra `ml/notify/fcm.py` gönderilmemiş kayıtları bütün cihazlara yollar ("giden kutusu"). Ölü belirteçleri siler.
 4. Bildirime dokununca uygulama ilgili olay sayfasını açar.
 

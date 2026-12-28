@@ -64,6 +64,16 @@ Her satır, gerçekten çekilmiş bir resmi sayfadan/veriden gelir; doğrulanama
 - ABD TÜFE (12) ve İstihdam Durumu (12): bls.gov takvim sayfaları (08:30 ET). bls.gov doğrudan istekte 403 verdi; değerler
   WebFetch aracıyla çekilmiş sayfa içeriğinden alındı (hepsi hafta içi gününe düştüğü kontrol edildi). `aktor_kod` boştur (BLS aktör listesinde yok).
 
+## 5. askeri_saldirilar.csv (44 satır; `ilk_haber_utc,saat_guveni,saldiran,hedef,baslik,kapsam,kaynak_url`)
+- Veri tabanına yüklenmez; yalnızca `ml/events/saldiri.py` okur. Şeması olay CSV'lerinden farklıdır ve kaynaklar resmî değil,
+  haber siteleri ile Wikipedia'dır.
+- Seçim kuralı (fiyatlara bakılmadan uygulandı): bir devletin başka ülke topraklarına yeni başlayan, aynı gün dünya manşeti olan
+  saldırısı. İki istisna: Abkayk 2019 ve 7 Ekim 2023. Süren çatışmaların sıradan günleri yoktur. Manşet şartı yargıdır.
+- `kapsam`: `sinirli` = 3 gün içinde biten operasyon, `genis` = daha uzun süren savaş. Sonradan belli olur, bildirim anında bilinmez.
+- **Saatlerin çoğu yaklaşıktır** (`saat_guveni`); kaynak yalnızca günü doğrular. Saatler ±3 saat kaydırılınca sonuç değişmiyor
+  (gram 27–29/41).
+- Tarihi kaynakta görülemeyen 11 olay listeye alınmadı (ör. Kursk 2024, Nasrallah 2024, Yemen Mart 2025).
+
 ## Doğrulama sonuçları (`python -m ml.events.kaynak_dogrula`)
 - Şema: dört dosya temiz (başlık, kodlar, tarih/saat, yinelenen yok, başlıkta yasaklı kalıp yok, yön/deger işareti tutarlı).
 - FOMC ↔ DFF (DB): 97 kararın 97'sinde DFF, karar öncesi ile karar+3 iş günü sonrası arasında hedef yönünde hareket etti

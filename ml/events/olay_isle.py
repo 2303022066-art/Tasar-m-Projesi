@@ -30,8 +30,9 @@ from psycopg.types.json import Jsonb
 from ml.common import durum
 from ml.common.ayarlar import yukle
 from ml.common.db import baglan, sorgu_df
+from ml.events import saldiri
 from ml.events.event_engine import MotorAyar, bildirim_gerekli, motor
-from ml.events.templates import bildirim_metni, etki_yorumu
+from ml.events.templates import bildirim_metni, etki_yorumu, saldiri_yorumu
 from ml.features.calendar_align import tr_is_gunleri
 
 log = logging.getLogger("gram_altin")
@@ -176,7 +177,8 @@ def olay_isle(
     bg = baglam or baglam_yukle(conn)
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT t.kod, a.kod, o.etkili_tarih, o.onemli, o.olay_zamani FROM olay o "
+            "SELECT t.kod, a.kod, o.etkili_tarih, o.onemli, o.olay_zamani, o.kaynak, o.baslik "
+            "FROM olay o "
             "JOIN olay_turu t ON t.id = o.tur_id LEFT JOIN aktor a ON a.id = o.aktor_id "
             "WHERE o.id = %s",
             (olay_id,),
@@ -184,7 +186,7 @@ def olay_isle(
         satir = cur.fetchone()
     if satir is None:
         raise LookupError(f"olay yok: {olay_id}")
-    tur_kod, aktor_kod, etkili_tarihi, onemli, olay_zamani = satir
+    tur_kod, aktor_kod, etkili_tarihi, onemli, olay_zamani, kaynak, baslik = satir
     etkili = _etkili_konum(bg.fiyat, pd.Timestamp(etkili_tarihi))
     sonuc = motor(
         bg.katalog,
@@ -200,11 +202,20 @@ def olay_isle(
     sonuc["tur_kod"] = tur_kod
     sonuc["taban_orani"] = taban_orani(bg.fiyat, etkili)
     yorum = etki_yorumu(tur_kod, sonuc)
+    bicimli = motor_sonucu_bicimle(sonuc)
+    if olay_zamani is not None and saldiri.saldiri_olayi_mi(tur_kod, kaynak, baslik):
+        # Gerçek saldırı: gerilim endeksi günleri değil, geçmiş saldırılar esas alınır. Bildirimi
+        # yalnızca son dakika kuralı yazar (aynı gelişme için ikinci bildirim gitmesin).
+        bildirim = False
+        d = saldiri.degerlendir(saldiri.seriler(conn), olay_zamani)
+        if d is not None:
+            yorum = saldiri_yorumu(d)
+            bicimli = saldiri.motor_sonucu(d, bg.ayar.en_yakin, bg.ayar.min_ornek)
     with conn.cursor() as cur:
         cur.execute(
             "UPDATE olay SET motor_sonucu = %s, etki_yorumu = %s, guncelleme_t = now() "
             "WHERE id = %s",
-            (Jsonb(motor_sonucu_bicimle(sonuc)), yorum, olay_id),
+            (Jsonb(bicimli), yorum, olay_id),
         )
 
     loglandi = False
@@ -231,7 +242,7 @@ def olay_isle(
         "olay_id": olay_id,
         "tur_kod": tur_kod,
         "etki_yorumu": yorum,
-        "motor_sonucu": motor_sonucu_bicimle(sonuc),
+        "motor_sonucu": bicimli,
         "bildirim_loglandi": loglandi,
     }
 
