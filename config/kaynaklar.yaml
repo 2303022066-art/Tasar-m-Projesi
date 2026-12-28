@@ -136,5 +136,10 @@ gdelt:
     - '(?:rate|price)s? today'
     - 'today.{0,20}gold (?:rate|price)'
     - 'gold (?:rate|price)s? in(?!\w)'
+    # başka ülkelerin yerel altın fiyatları (yerel para/ölçü birimi ya da ülke adı)
+    - '(?:tola|bhori|lakh|crore|mcx|carat|karat)s?(?!\w)'
+    - '(?:rs|tk|dh|pkr|inr|aed)s?\.? ?\d'
+    - '₹'
+    - '(?:dubai|uae|pakistan|bangladesh|nepal|sri lanka|syria|vietnam|egypt|saudi)(?!\w)'
   # Bir taramada en çok bu kadar konu haberi (en yenileri); aktörlü haberler sınırsızdır.
   konu_en_fazla: 10

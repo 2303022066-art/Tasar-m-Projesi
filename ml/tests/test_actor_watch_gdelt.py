@@ -206,6 +206,14 @@ def test_gkg_cek_hepsi_hataliysa_kaynak_atlanir():
         ("Gram altın bugün ne kadar, çeyrek altın kaç TL?", False),
         ("24 ARALIK CANLI ALTIN FİYATLARI", False),
         ("Gold price today: 24 carat gold rate in Delhi", False),
+        # başka ülkelerin yerel fiyatları (28.12.2026'da canlı listede görüldü)
+        ("Bangladesh gold prices fall; 22-carat now Tk 200,504 per bhori", False),
+        ("Dubai gold prices fall for third consecutive week, down Dh19 per gram", False),
+        ("Gold prices drop by Rs3,600 per tola in Pakistan", False),
+        ("Gold futures decline to Rs 1.25 lakh/10 grams", False),
+        ("Gold prices fall in Syria as global bullion declines 1.3%", False),
+        ("Gold falls below $3,600, heads for worst year since 2013", True),
+        ("Why Gold Prices Are Facing Their Worst Year Since 2013", True),
         # ilgisiz anlamlar
         ("Milli güreşçi altın madalya kazandı", False),
         ("Sıcaklık sıfırın altında kalacak", False),

@@ -64,12 +64,28 @@ def _aktor_desenleri() -> list[tuple[str, re.Pattern[str], int, bool]]:
     return sonuc
 
 
+@cache
+def _haric_desenleri() -> dict[str, re.Pattern[str]]:
+    """Aktör kodu → anahtar kelimeye benzeyen ilgisiz kalıplar ("Fed Up", kriket kurulu ECB)."""
+    return {
+        kod: re.compile(rf"(?<!\w)(?:{'|'.join(a['haric_ifadeler'])})", re.IGNORECASE)
+        for kod, a in _aktorler().items()
+        if a.get("haric_ifadeler")
+    }
+
+
 def aktor_bul(metin: str) -> str | None:
-    """Metinde geçen aktif aktör (en uzun anahtar eşleşmesi kazanır); yoksa None."""
-    m, ozgun = kucuk(metin), _tirnak(metin)
+    """Metinde geçen aktif aktör (en uzun anahtar eşleşmesi kazanır); yoksa None.
+
+    Aktörün hariç ifadeleri önce metinden silinir: "Fed-up investors sue Federal Reserve"
+    başlığında "Fed-up" sayılmaz, "Federal Reserve" yine sayılır.
+    """
+    ozgun = _tirnak(metin)
+    haric = _haric_desenleri()
     en_iyi: tuple[int, str] | None = None
     for kod, desen, uzunluk, duyarli in _aktor_desenleri():
-        if desen.search(ozgun if duyarli else m) and (en_iyi is None or uzunluk > en_iyi[0]):
+        o = haric[kod].sub(" ", ozgun) if kod in haric else ozgun
+        if desen.search(o if duyarli else kucuk(o)) and (en_iyi is None or uzunluk > en_iyi[0]):
             en_iyi = (uzunluk, kod)
     return en_iyi[1] if en_iyi else None
 

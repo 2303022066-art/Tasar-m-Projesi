@@ -83,6 +83,24 @@ def test_kelime_siniri_ve_buyuk_kucuk_harf():
     assert aktor_bul("Fed holds rates steady") == "fed"
 
 
+def test_haric_ifadeler_yanlis_aktoru_eler():
+    # 28.12.2026'da canlı listede görülen yanlış eşleşmeler
+    for baslik in (
+        "SEO Specialist Gets Fed Up With Generic Lead Generation Software",
+        "'Just fight Ulberg!' Fed-up UFC fans react",
+        "AI Is About to Rewrite History by Exposing the Lies We Were Fed",
+        "Former Acting FBI Director Named ticklethewire.com Fed of the Year for 2026",
+        "England and Wales Cricket Board (ECB) - The Official Website of the ECB",
+        "REC LIMITED AVAILS ECB LOAN FACILITY OF USD 300 MILLION",
+    ):
+        assert aktor_bul(baslik) is None, baslik
+    # hariç ifade geçse de gerçek anılma kaybolmaz
+    assert aktor_bul("Fed-up investors sue Federal Reserve") == "fed"
+    assert aktor_bul("Trump is fed up with the Fed") == "fed"
+    assert aktor_bul("Fed's Warsh: rates up") == "kevin_warsh"
+    assert aktor_bul("ECB raises rates") == "ecb"
+
+
 def test_pasif_aktor_yok_sayilir():
     assert aktor_bul("Bank of Japan intervenes in currency market") is None
 

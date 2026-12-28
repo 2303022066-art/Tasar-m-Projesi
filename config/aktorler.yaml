@@ -3,6 +3,8 @@
 # `aktor` tablosuna upsert eder (sütunlar: kod UNIQUE, ad, kategori, anahtar_kelimeler TEXT[], aktif).
 # Alanlar: kod (slug), ad, kategori (kurum | kisi), kurum_kod (kişiler için kurum kodu, yoksa null),
 #          unvan (yalnızca kişiler), anahtar_kelimeler, aktif, not (opsiyonel).
+#          haric_ifadeler (opsiyonel): anahtar kelimeye benzeyen ilgisiz kalıplar. Düzenli ifade,
+#          küçük harfli başlıkta aranır; eşleşen parça silinip aktör ondan sonra aranır.
 # Kişiler için kaynak_url ve dogrulama_tarihi alanları doğrulama izidir (tohum betiği yok sayabilir).
 # Yalnızca soyadı, belirsiz değilse anahtar kelime olarak kullanılmıştır (ör. "Bailey" tek başına yok).
 # Rol bilgileri 2026-12-14 tarihinde web kaynaklarıyla doğrulanmıştır.
@@ -14,6 +16,10 @@ aktorler:
     kategori: kurum
     kurum_kod: null
     anahtar_kelimeler: ["Federal Reserve", "the Fed", "Fed", "FOMC", "Federal Open Market Committee", "Fed'in", "Fed Başkanı", "ABD Merkez Bankası"]
+    haric_ifadeler:   # başlıklarda her kelime büyük harfle yazılınca "fed" fiili Fed sanılıyordu
+      - 'fed[- ]up(?!\w)'
+      - '(?:were|been|being|spoon|force|well|corn|grass)[- ]fed(?!\w)'
+      - 'fed of the year'
     aktif: true
   - kod: tcmb
     ad: "Türkiye Cumhuriyet Merkez Bankası (TCMB)"
@@ -33,6 +39,10 @@ aktorler:
     kategori: kurum
     kurum_kod: null
     anahtar_kelimeler: ["ECB", "European Central Bank", "Avrupa Merkez Bankası", "AMB"]
+    haric_ifadeler:
+      - '.*cricket.*'                       # England and Wales Cricket Board
+      - 'avail(?:s|ed|ing)? (?:an? )?ecb'   # Hindistan'da "external commercial borrowing" kredisi
+      - 'ecb loan facility'
     aktif: true
   - kod: imf
     ad: "Uluslararası Para Fonu (IMF)"
