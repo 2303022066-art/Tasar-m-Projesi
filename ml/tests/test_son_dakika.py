@@ -125,7 +125,7 @@ def test_durum_dosyasi(tmp_path):
     assert sd.Durum.oku(yol).dosyalar == {}
 
 
-def test_bildirim_metni_yon_iddia_etmez():
+def test_yon_hesaplanamazsa_bildirim_yonsuz():
     m = gelisme_metni("Küba")
     assert m.startswith("Önemli gelişme (Küba):") and m.endswith("Yatırım tavsiyesi değildir.")
     assert not any(k in m.lower() for k in ("yüksel", "düş", "yukarı", "aşağı"))
@@ -137,6 +137,7 @@ def test_kaydet_bir_kez_bildirir_ve_havuza_girmez(monkeypatch):
     from ml.events import olay_isle as oi
 
     islenen = []
+    monkeypatch.setattr(sd.saldiri, "piyasa_simdi", lambda an: None)
     monkeypatch.setattr(sd, "olay_isle", lambda c, i, k, **kw: islenen.append((i, kw["bildirim"])))
     g = sd.Gelisme("Küba", _haberler(30)["Küba"])
     an = datetime(2031, 3, 5, 8, 20, tzinfo=UTC)

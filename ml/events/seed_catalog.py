@@ -35,7 +35,7 @@ from ml.features.calendar_align import tr_is_gunleri
 
 KATALOG_DIZIN = CONFIG / "katalog"
 DOCS = KOK / "docs"
-YOK_SAYILAN = {"abd_makro_takvim.csv", "takvim_2027.csv"}
+YOK_SAYILAN = {"abd_makro_takvim.csv", "takvim_2027.csv", "askeri_saldirilar.csv"}
 MIN_OLAY = 8
 
 

@@ -138,8 +138,11 @@ def cek(conn, baslangic: date, bitis: date, durum: KaynakDurumu) -> int:
                 raise RuntimeError(f"{sembol} için veri yok")
             bulunan[kod] = tek[kod]
     # Kesinleşmemiş (bugünkü, gün içi) barlar atılır; ertesi gün artımlı çekim kesin değeri yazar.
+    # Hafta sonu tarihli bar, pazar akşamı açılan pazartesi seansının yarım kaydıdır.
     bugun = bugun_tsi()
-    bulunan = {k: [s for s in v if s.tarih < bugun] for k, v in bulunan.items()}
+    bulunan = {
+        k: [s for s in v if s.tarih < bugun and s.tarih.weekday() < 5] for k, v in bulunan.items()
+    }
     for kod, satirlar in bulunan.items():
         with durum.kaynak(kod):
             if kod not in ZIPLAMA_MUAF:

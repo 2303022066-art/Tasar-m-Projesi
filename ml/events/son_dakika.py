@@ -1,8 +1,9 @@
 """Son dakika: yeni bir askeri saldırıyı çok sayıda site aynı anda yazınca bildirim kaydı.
 
 Benzer olay motoru yön söyleyemediği günlerde susar (yön oranı %30-70 arası). Kullanıcı ise
-büyük bir gelişmeyi yine de bilmek ister (28.12.2026, ABD'nin Küba saldırısı). Bu modül yönü
-değil GELİŞMENİN KENDİSİNİ bildirir. Kural (config/son_dakika.yaml):
+büyük bir gelişmeyi yine de bilmek ister (28.12.2026, ABD'nin Küba saldırısı). Bildirim gelişmeyi,
+geçmiş saldırılara göre ilk gün eğilimini ve dayanağını (ml.events.saldiri), bir de piyasanın o
+anki hareketini yazar. Kural (config/son_dakika.yaml):
 
 1. Son `pencere_saat` saatte aynı ülkeye yönelik gerçekleşmiş bir saldırıyı anlatan en az
    `en_az_farkli_baslik` FARKLI başlık olmalı (tehdit, ihtimal, afet, grev ve mecaz elenir).
@@ -32,6 +33,7 @@ import psycopg
 
 from ml.common.ayarlar import yukle
 from ml.common.zaman import TSI
+from ml.events import saldiri
 from ml.events.classifier import aktor_bul
 from ml.events.event_engine import etkili_tarih
 from ml.events.olay_isle import Baglam, olay_isle
@@ -207,7 +209,7 @@ def yeni_gelismeler(
 
 # --------------------------------------------------------------------------- veri tabanı
 
-TUR = "jeopolitik_eylem"
+TUR = saldiri.TUR
 
 
 def _bildirildi_mi(conn: psycopg.Connection, ulke: str, kuru: bool) -> bool:
@@ -242,6 +244,17 @@ def _olay_bul_ya_da_yaz(
     return None
 
 
+def _mesaj(conn: psycopg.Connection, ulke: str, simdi: datetime) -> str:
+    """Bildirim metni. Yön ya da canlı fiyat hesaplanamazsa bildirim onsuz gider."""
+    d = None
+    try:
+        with conn.transaction():
+            d = saldiri.degerlendir(saldiri.seriler(conn), simdi)
+    except Exception as e:  # noqa: BLE001 — hesap hatası bildirimi engellemez
+        log.warning("Son dakika: yön hesaplanamadı (%s)", type(e).__name__)
+    return gelisme_metni(ulke, d, saldiri.piyasa_simdi(simdi))
+
+
 def kaydet(
     conn: psycopg.Connection,
     g: Gelisme,
@@ -272,6 +285,6 @@ def kaydet(
         cur.execute(
             "INSERT INTO bildirim_log (olay_id, h, kuru_calistirma, mesaj, alici_sayisi) "
             "VALUES (%s, 1, %s, %s, 0) ON CONFLICT DO NOTHING RETURNING id",
-            (olay_id, kuru, gelisme_metni(g.ulke)),
+            (olay_id, kuru, _mesaj(conn, g.ulke, simdi)),
         )
         return cur.fetchone() is not None

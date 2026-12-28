@@ -1,5 +1,5 @@
 # Son dakika: yeni bir askeri saldırıyı çok sayıda haber sitesi aynı anda yazınca "Önemli gelişme"
-# bildirimi (ml/events/son_dakika.py). Bildirim YÖN İDDİA ETMEZ; yalnızca ne olduğunu söyler.
+# bildirimi (ml/events/son_dakika.py). Yön ve dayanağı ml/events/saldiri.py'den gelir.
 # Neden: 28.12.2026 Küba saldırısı olay motorunun %70 kuralını geçmediği için bildirilmedi.
 aktif: true
 pencere_saat: 3        # Haberler bu süre içinde sayılır
@@ -15,6 +15,13 @@ gecmis_saat: 72
 gecmis_ornek: 24
 gecmis_en_cok_site: 2
 tekrar_gun: 3          # Aynı ülke için bu süre içinde en çok bir bildirim
+
+# Geçmiş saldırılara göre yön (config/katalog/askeri_saldirilar.csv). Eşikler sonuçlara bakılmadan
+# konuldu. Eğilim ancak yükseliş payı sıradan günden belirgin ayrılıyorsa yazılır.
+yon:
+  min_ornek: 8
+  en_yuksek_p: 0.10        # iki yönlü binom testi, sıradan günün yükseliş oranına karşı
+  belirgin_hareket: 0.003  # canlı ons/dolar hareketi bundan küçükse yorumlanmaz
 
 # İngilizce başlıkta aranan düzenli ifadeler (küçük harf). {ulke} yerine ülke deseni gelir.
 # "Trump attacks China over trade" gibi mecazi kullanım yüzünden yalın "attacks" yoktur.
