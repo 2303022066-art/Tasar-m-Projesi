@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'ui/ayarlar_ekrani.dart';
 import 'ui/fiyat_ekrani.dart';
 import 'ui/haberler_ekrani.dart';
 import 'ui/olay_ekrani.dart';
@@ -62,6 +63,11 @@ GoRouter yonlendiriciOlustur({String baslangic = '/fiyat'}) {
             GoRoute(path: '/takvim', builder: (_, _) => const TakvimEkrani()),
           ]),
         ],
+      ),
+      GoRoute(
+        path: '/ayarlar',
+        parentNavigatorKey: _kokAnahtar,
+        builder: (_, _) => const AyarlarEkrani(),
       ),
       GoRoute(
         path: '/olay/:id',

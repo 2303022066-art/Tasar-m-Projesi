@@ -7,6 +7,8 @@ import '../app.dart';
 import '../models/models.dart';
 import '../providers.dart';
 import '../util/format.dart';
+import '../util/gruplama.dart';
+import 'ayarlar_ekrani.dart';
 import 'ortak.dart';
 
 Future<void> disBaglantiAc(String? url) async {
@@ -28,9 +30,10 @@ class HaberlerEkrani extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final onemli = ref.watch(onemliFiltresiProvider);
+    final suzgec = ref.watch(haberSuzgeciProvider);
+    final ayarla = ref.read(haberSuzgeciProvider.notifier);
     return Scaffold(
-      appBar: AppBar(title: const Text('Haberler')),
+      appBar: AppBar(title: const Text('Haberler'), actions: const [AyarlarDugmesi()]),
       body: SonucListesi<HaberListesi>(
         deger: ref.watch(haberlerProvider),
         yenile: () async {
@@ -38,24 +41,57 @@ class HaberlerEkrani extends ConsumerWidget {
           await ref.read(haberlerProvider.future);
         },
         ust: [
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Yalnızca önemli'),
-            value: onemli,
-            onChanged: (v) => ref.read(onemliFiltresiProvider.notifier).ayarla(v),
+          Wrap(
+            spacing: 8,
+            children: [
+              _suzgec('Yalnızca önemli', suzgec.onemli, ayarla.onemli),
+              _suzgec('Türkçe', suzgec.turkce, ayarla.turkce),
+              _suzgec('Altın', suzgec.altin, ayarla.altin),
+            ],
           ),
+          const SizedBox(height: 10),
         ],
-        icerik: (context, liste) => liste.ogeler.isEmpty
-            ? [const Padding(padding: EdgeInsets.all(24), child: Text('Gösterilecek haber yok.'))]
-            : [for (final h in liste.ogeler) HaberKarti(haber: h)],
+        icerik: (context, liste) {
+          final gruplar = haberleriGrupla([
+            for (final h in liste.ogeler)
+              if (!suzgec.altin || altinHaberiMi(h)) h,
+          ]);
+          if (gruplar.isEmpty) {
+            return [
+              const Padding(padding: EdgeInsets.all(24), child: Text('Gösterilecek haber yok.')),
+            ];
+          }
+          return [
+            for (final g in gruplar)
+              HaberKarti(key: ValueKey(g.ana.id), haber: g.ana, benzerler: g.digerleri),
+          ];
+        },
       ),
     );
   }
 }
 
-class HaberKarti extends StatelessWidget {
-  const HaberKarti({super.key, required this.haber});
+Widget _suzgec(String ad, bool secili, void Function(bool) degistir) => FilterChip(
+      label: Text(ad),
+      selected: secili,
+      onSelected: degistir,
+    );
+
+class HaberKarti extends StatefulWidget {
+  const HaberKarti({super.key, required this.haber, this.benzerler = const []});
   final Haber haber;
+
+  /// Aynı gelişmenin başka sitelerdeki haberleri; dokununca açılır.
+  final List<Haber> benzerler;
+
+  @override
+  State<HaberKarti> createState() => _HaberKartiState();
+}
+
+class _HaberKartiState extends State<HaberKarti> {
+  bool _acik = false;
+
+  Haber get haber => widget.haber;
 
   void _ac(BuildContext context) {
     if (haber.olayId != null) {
@@ -67,7 +103,8 @@ class HaberKarti extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final duygu = duyguMetni(haber.duyguEtiketi);
+    // Duygu modeli yalnızca İngilizce bilir; Türkçe habere verdiği "nötr" bilgi taşımaz.
+    final duygu = haber.dil == 'tr' ? '' : duyguMetni(haber.duyguEtiketi);
     final etiketler = <Widget>[
       if (haber.onemli)
         const _Etiket(metin: 'Önemli', renk: sariRenk, ikon: Icons.priority_high),
@@ -109,7 +146,7 @@ class HaberKarti extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   haber.etkiYorumu!,
-                  maxLines: 3,
+                  maxLines: 5,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 13, height: 1.4, color: solukYaziRengi),
                 ),
@@ -118,12 +155,35 @@ class HaberKarti extends StatelessWidget {
                 const SizedBox(height: 12),
                 Wrap(spacing: 6, runSpacing: 6, children: etiketler),
               ],
+              if (widget.benzerler.isNotEmpty) ..._benzerler(),
             ],
           ),
         ),
       ),
     );
   }
+
+  List<Widget> _benzerler() => [
+        const SizedBox(height: 4),
+        TextButton.icon(
+          onPressed: () => setState(() => _acik = !_acik),
+          style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: solukYaziRengi),
+          icon: Icon(_acik ? Icons.expand_less : Icons.expand_more, size: 18),
+          label: Text('${widget.benzerler.length} benzer haber'),
+        ),
+        if (_acik)
+          for (final b in widget.benzerler)
+            InkWell(
+              onTap: () => disBaglantiAc(b.url),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  '${_kaynakAdi(b)}: ${b.baslik}',
+                  style: const TextStyle(fontSize: 13, height: 1.35, color: solukYaziRengi),
+                ),
+              ),
+            ),
+      ];
 
   Color _duyguRengi(String? e) => switch (e) {
         'pozitif' => yukselisRengi,

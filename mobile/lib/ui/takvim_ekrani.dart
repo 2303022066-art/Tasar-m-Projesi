@@ -5,6 +5,7 @@ import '../app.dart';
 import '../models/models.dart';
 import '../providers.dart';
 import '../util/format.dart';
+import 'ayarlar_ekrani.dart';
 import 'haberler_ekrani.dart' show disBaglantiAc;
 import 'ortak.dart';
 
@@ -28,7 +29,7 @@ class TakvimEkrani extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Takvim')),
+      appBar: AppBar(title: const Text('Takvim'), actions: const [AyarlarDugmesi()]),
       body: SonucListesi<TakvimListesi>(
         deger: ref.watch(takvimProvider),
         yenile: () async {

@@ -87,6 +87,55 @@ def test_etkili_konum_tatilde_sonraki_is_gunu():
     assert oi._etkili_konum(f, cumartesi) == pd.Timestamp("2024-06-03")
 
 
+def test_taban_orani_yalniz_onceki_gunler():
+    f = _fiyat()
+    etkili = f.index[300]
+    beklenen = (np.log(f.iloc[:300]).diff().dropna() > 0).mean()
+    assert oi.taban_orani(f, etkili) == pytest.approx(beklenen)
+    bozuk = f.copy()
+    bozuk.iloc[300:] = 1.0  # olay günü ve sonrası sonucu etkilemez
+    assert oi.taban_orani(bozuk, etkili) == pytest.approx(beklenen)
+    assert oi.taban_orani(f, f.index[100]) is None  # kısa geçmiş
+
+
+class _TakvimBaglantisi:
+    """resmi_karar_mi sorgusunu bellekteki tek toplantıyla yanıtlar."""
+
+    def __init__(self, aktor, zaman):
+        self.aktor, self.zaman = aktor, zaman
+
+    def cursor(self):
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def execute(self, sql, p):
+        assert "t.zaman BETWEEN" in sql
+        self.sonuc = p[0] == self.aktor and p[1] <= self.zaman <= p[2]
+
+    def fetchone(self):
+        return (self.sonuc,)
+
+
+def test_resmi_karar_yalniz_takvimdeki_toplantidan_sonra():
+    from datetime import UTC, datetime, timedelta
+
+    fomc = datetime(2027, 1, 27, 19, 0, tzinfo=UTC)
+    b = _TakvimBaglantisi("fed", fomc)
+    sonra, once = fomc + timedelta(minutes=5), fomc - timedelta(minutes=5)
+    assert oi.resmi_karar_mi(b, "fed_faiz_sabit", "fed", sonra)
+    assert oi.resmi_karar_mi(b, "fed_faiz_sabit", "fed", fomc)
+    assert not oi.resmi_karar_mi(b, "fed_faiz_sabit", "fed", once)  # karardan önceki söylenti
+    assert not oi.resmi_karar_mi(b, "fed_faiz_sabit", "fed", fomc + timedelta(days=3))
+    assert not oi.resmi_karar_mi(b, "tcmb_faiz_sabit", "tcmb", sonra)
+    assert not oi.resmi_karar_mi(b, "ticaret_tarife_gerilimi", "fed", sonra)
+    assert not oi.resmi_karar_mi(b, "fed_faiz_sabit", "fed", None)
+
+
 @pytest.mark.skipif(not os.environ.get("DATABASE_URL"), reason="DATABASE_URL yok")
 def test_db_bildirim_tekrarda_cogalmaz(monkeypatch):
     from ml.common.db import baglan

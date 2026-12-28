@@ -134,6 +134,7 @@ class Haber {
     required this.onemli,
     this.ozet,
     this.url,
+    this.dil,
     this.duyguSkoru,
     this.duyguEtiketi,
     this.aktor,
@@ -146,6 +147,7 @@ class Haber {
   final String baslik;
   final String? ozet;
   final String? url;
+  final String? dil; // tr | en
   final DateTime yayinZamani;
   final double? duyguSkoru;
   final String? duyguEtiketi; // pozitif | negatif | notr
@@ -161,6 +163,7 @@ class Haber {
         baslik: j['baslik'] as String,
         ozet: j['ozet'] as String?,
         url: j['url'] as String?,
+        dil: j['dil'] as String?,
         yayinZamani: DateTime.parse(j['yayin_zamani'] as String),
         duyguSkoru: _d(j['duygu_skoru']),
         duyguEtiketi: j['duygu_etiketi'] as String?,

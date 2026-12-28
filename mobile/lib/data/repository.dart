@@ -30,7 +30,7 @@ class Sonuc<T> {
 
 abstract class GramRepository {
   Future<Sonuc<FiyatYaniti>> fiyat({int gun = 30});
-  Future<Sonuc<HaberListesi>> haberler({int limit = 50, bool yalnizcaOnemli = false});
+  Future<Sonuc<HaberListesi>> haberler({int limit = 50, bool yalnizcaOnemli = false, String? dil});
   Future<Sonuc<GuncelTahmin>> guncelTahmin();
   Future<Sonuc<IsabetKarnesi>> isabet({int n = 30, int ufuk = 1});
   Future<Sonuc<TakvimListesi>> takvim({int gun = 30});
@@ -38,6 +38,9 @@ abstract class GramRepository {
 
   /// FCM belirtecini POST /devices ile kaydeder (200/201 başarı).
   Future<Sonuc<void>> cihazKaydet(String belirtec);
+
+  /// Olay bildirimlerini kapatır: DELETE /devices/{belirteç} (kayıt yoksa da başarı).
+  Future<void> cihazSil(String belirtec);
 }
 
 class ApiGramRepository implements GramRepository {
@@ -111,9 +114,9 @@ class ApiGramRepository implements GramRepository {
       _getir('/fiyat', {'gun': '$gun'}, FiyatYaniti.fromJson);
 
   @override
-  Future<Sonuc<HaberListesi>> haberler({int limit = 50, bool yalnizcaOnemli = false}) => _getir(
+  Future<Sonuc<HaberListesi>> haberler({int limit = 50, bool yalnizcaOnemli = false, String? dil}) => _getir(
         '/haberler',
-        {'limit': '$limit', if (yalnizcaOnemli) 'yalnizca_onemli': 'true'},
+        {'limit': '$limit', if (yalnizcaOnemli) 'yalnizca_onemli': 'true', 'dil': ?dil},
         HaberListesi.fromJson,
       );
 
@@ -152,6 +155,22 @@ class ApiGramRepository implements GramRepository {
       rethrow;
     } on TimeoutException {
       throw const ApiHatasi('Sunucu zamanında yanıt vermedi. Lütfen tekrar deneyin.');
+    } catch (_) {
+      throw const ApiHatasi('Sunucuya ulaşılamıyor. Bağlantınızı kontrol edin.');
+    }
+  }
+
+  @override
+  Future<void> cihazSil(String belirtec) async {
+    try {
+      final yanit = await _client
+          .delete(Uri.parse('$_base/devices/${Uri.encodeComponent(belirtec)}'))
+          .timeout(zamanAsimi);
+      if (yanit.statusCode != 204) {
+        throw ApiHatasi('Sunucu hatası (${yanit.statusCode})', durumKodu: yanit.statusCode);
+      }
+    } on ApiHatasi {
+      rethrow;
     } catch (_) {
       throw const ApiHatasi('Sunucuya ulaşılamıyor. Bağlantınızı kontrol edin.');
     }

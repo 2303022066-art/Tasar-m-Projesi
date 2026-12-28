@@ -57,9 +57,10 @@ flowchart LR
 | `ml/events/` | Olay kataloğu, sınıflandırıcı, benzer olay motoru, FinBERT duygu skoru, TCMB karar yönü |
 | `ml/pipeline/` | `daily_run` (günlük hat), `actor_watch` (tarama), `ilk_kurulum` (boş veri tabanını doldurur) |
 | `ml/notify/fcm.py` | Bildirim gönderimi (giden kutusu) |
+| `ml/notify/gunluk_ozet.py` | İsteğe bağlı günlük özet bildirimi (FCM konusu `gunluk_ozet`) |
 | `ml/tests/` | Python testleri |
 | `backend/` | FastAPI uygulaması, `openapi.yaml`, Dockerfile, API testleri ve yük testi |
-| `mobile/` | Flutter Android uygulaması (4 sekme: Fiyat, Haberler, Tahmin, Takvim) |
+| `mobile/` | Flutter Android uygulaması (4 sekme: Fiyat, Haberler, Tahmin, Takvim; sağ üstte Ayarlar) |
 | `db/` | `migrations/001_init.sql` (kilitli şema), `roller.sql` (API'nin kısıtlı rolü) |
 | `config/` | YAML ayarları: göstergeler, aktörler, olay türleri, eşikler, kaynaklar, model protokolü, katalog CSV'leri |
 | `docs/` | Faz raporları (`faz_raporlari/FAZ_0..4.md`), geri test raporu, katalog özeti, ekran görüntüleri |
@@ -169,7 +170,7 @@ Not: Herkese açık depolarda 60 gün hiç commit olmazsa GitHub zamanlanmış i
 ## 7. Bildirimler: nasıl çalışıyor?
 
 1. Uygulama açılınca FCM belirtecini `POST /devices` ile kaydeder (`cihaz` tablosu).
-2. Aktör taraması önemli bir olay bulup benzer olay motoru yeterli sinyal verirse `bildirim_log` tablosuna bir kayıt yazar. Koşul: en az 8 benzer olay ve yükseliş oranı %70'in üstünde ya da %30'un altında.
+2. Aktör taraması önemli bir olay bulup benzer olay motoru yeterli sinyal verirse `bildirim_log` tablosuna bir kayıt yazar. İki yol var: (a) en az 8 benzer olay ve yükseliş oranı %70'in üstünde ya da %30'un altında; (b) 28.12.2026'dan beri, takvimdeki toplantıdan sonraki 36 saat içinde gelen Fed/TCMB faiz kararı, orandan bağımsız (`resmi_karar_turleri`). (b) eklendi, çünkü 2025'ten beri (a) kuralını yalnızca Fed faiz indirimleri geçti; sıradan bir günde oran zaten %55.
 3. Veri tabanı işlemi commit edildikten sonra `ml/notify/fcm.py` gönderilmemiş kayıtları bütün cihazlara yollar ("giden kutusu"). Ölü belirteçleri siler.
 4. Bildirime dokununca uygulama ilgili olay sayfasını açar.
 
@@ -177,6 +178,8 @@ Not: Herkese açık depolarda 60 gün hiç commit olmazsa GitHub zamanlanmış i
 
 - `config/esikler.yaml` → `bildirim.kuru_calistirma: false`
 - GitHub Variable `BILDIRIM_KURU_CALISTIRMA=false`
+
+**Kullanıcı tercihleri (Ayarlar ekranı):** "Önemli olaylar" kapatılınca telefon `DELETE /devices/{belirteç}` ile kaydını siler. "Günlük özet" açılınca telefon FCM `gunluk_ozet` konusuna abone olur; günlük hat yeni tahminden sonra konuya tek mesaj gönderir. Tercihler telefonda durur, veri tabanı şeması değişmedi.
 
 Model olasılığına bağlı bildirim (yönergedeki 0,60/0,40 kuralı) bilinçli olarak kapalı: modeller aşırı özgüvenli çıktı (Faz 2 raporu).
 
@@ -199,6 +202,9 @@ Model olasılığına bağlı bildirim (yönergedeki 0,60/0,40 kuralı) bilinçl
 | TCMB karar yönü | EVDS'de günlük politika faizi serisi yok; fonlama maliyeti vekili 2024 sonrası 29 kararın 26'sını doğru buluyor. |
 | GPR | Son haftaların değerleri sonradan revize edilebiliyor; geri testte küçük bir iyimserlik payı yaratır. |
 | Gram fiyatı | "Prim hariç teorik gram" (ons × USD/TRY ÷ 31,1035). Kapalıçarşı fiyatı değil; yurt içi prim (medyan ~%0,9) hariç. |
+| Haber duygu etiketi | FinBERT yalnızca İngilizce bilir; Türkçe haberler puanlanmaz (`duygu_skoru` boş). |
+| Benzer haberler | Uygulama aynı gelişmeyi anlatan başlıkları ortak kelimelere göre tek kartta toplar (`mobile/lib/util/gruplama.dart`). |
+| Etki yorumu | "(yön: yukarı)" yerine sayı ve taban oran yazılır. Şablon değişince eski olaylar için `python -m ml.events.olay_isle --hepsi --yeniden` gerekir (bildirim göndermez). |
 | Haber duygu skoru | 2015'e uzanan geçmişi yok; geri testte kullanılmadı. |
 | Aktör listesi | Lagarde 07.02.2027'de ECB'den ayrılıyor; `config/aktorler.yaml` o tarihte güncellenmeli. |
 

@@ -8,6 +8,8 @@
 * Bildirim: yalnızca `onemli` olaylar (canlı) için `bildirim_log`'a yazılır. Gönderim burada
   yapılmaz: commit'ten sonra ml.notify.fcm giden kutusu gönderir. Katalog (geçmiş)
   olaylarda bildirim kaydı asla yazılmaz.
+* Bildirim iki yoldan tetiklenir: (1) motor kuralı (yon_orani eşikleri), (2) takvimde yeri olan
+  resmî faiz kararı (`resmi_karar_mi`), orandan bağımsız.
 * Model olasılığına bağlı bildirimler esikler.yaml `bildirim.model_olasilik_bildirimi`
   bayrağıyla kapalıdır; bu modül yalnızca olay motoru bildirimi üretir.
 * Bu modül commit YAPMAZ; işlem sahibi çağırandır.
@@ -18,7 +20,9 @@ from __future__ import annotations
 import argparse
 import logging
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 
+import numpy as np
 import pandas as pd
 import psycopg
 from psycopg.types.json import Jsonb
@@ -109,6 +113,45 @@ def motor_sonucu_bicimle(sonuc: dict) -> dict:
     }
 
 
+def taban_orani(fiyat: pd.Series, etkili: pd.Timestamp, en_az: int = 250) -> float | None:
+    """Olaydan ÖNCEKİ bütün günlerde 1 günlük yükseliş oranı; geçmiş kısaysa None."""
+    g = np.log(fiyat.loc[fiyat.index < etkili].dropna()).diff().dropna()
+    return float((g > 0).mean()) if len(g) >= en_az else None
+
+
+def resmi_karar_mi(
+    conn: psycopg.Connection, tur_kod: str, aktor_kod: str | None, an: datetime | None
+) -> bool:
+    """Tür bir faiz kararı mı ve takvimde az önce gerçekleşmiş bir toplantısı var mı?
+
+    Takvim şartı, "Fed faiz indirdi" diyen eski ya da yanlış sınıflanmış haberleri eler.
+    """
+    b = yukle("esikler")["bildirim"]
+    if an is None or aktor_kod is None or tur_kod not in b["resmi_karar_turleri"]:
+        return False
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT EXISTS (SELECT 1 FROM takvim t JOIN aktor a ON a.id = t.aktor_id "
+            "WHERE a.kod = %s AND t.tip = 'toplanti' AND t.zaman BETWEEN %s AND %s)",
+            (aktor_kod, an - timedelta(hours=b["resmi_karar_saat"]), an),
+        )
+        return bool(cur.fetchone()[0])
+
+
+def _karar_bildirildi_mi(conn: psycopg.Connection, olay_id: int, aktor_kod: str) -> bool:
+    """Aynı kurumun faiz kararı yakın zamanda başka bir olayla bildirildi mi?"""
+    b = yukle("esikler")["bildirim"]
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT EXISTS (SELECT 1 FROM bildirim_log l JOIN olay o ON o.id = l.olay_id "
+            "JOIN olay_turu t ON t.id = o.tur_id JOIN aktor a ON a.id = o.aktor_id "
+            "WHERE a.kod = %s AND t.kod = ANY(%s) AND o.id <> %s "
+            "AND l.gonderim_t > now() - make_interval(days => %s))",
+            (aktor_kod, b["resmi_karar_turleri"], olay_id, b["resmi_karar_tekrar_gun"]),
+        )
+        return bool(cur.fetchone()[0])
+
+
 def _etkili_konum(fiyat: pd.Series, etkili: pd.Timestamp) -> pd.Timestamp:
     """Etkili tarih takvimde değilse (tatil/hafta sonu) sonraki iş gününe al."""
     if etkili in fiyat.index:
@@ -130,7 +173,7 @@ def olay_isle(
     bg = baglam or baglam_yukle(conn)
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT t.kod, a.kod, o.etkili_tarih, o.onemli FROM olay o "
+            "SELECT t.kod, a.kod, o.etkili_tarih, o.onemli, o.olay_zamani FROM olay o "
             "JOIN olay_turu t ON t.id = o.tur_id LEFT JOIN aktor a ON a.id = o.aktor_id "
             "WHERE o.id = %s",
             (olay_id,),
@@ -138,7 +181,7 @@ def olay_isle(
         satir = cur.fetchone()
     if satir is None:
         raise LookupError(f"olay yok: {olay_id}")
-    tur_kod, aktor_kod, etkili_tarihi, onemli = satir
+    tur_kod, aktor_kod, etkili_tarihi, onemli, olay_zamani = satir
     etkili = _etkili_konum(bg.fiyat, pd.Timestamp(etkili_tarihi))
     sonuc = motor(
         bg.katalog,
@@ -152,6 +195,7 @@ def olay_isle(
         haric_id=olay_id,
     )
     sonuc["tur_kod"] = tur_kod
+    sonuc["taban_orani"] = taban_orani(bg.fiyat, etkili)
     yorum = etki_yorumu(tur_kod, sonuc)
     with conn.cursor() as cur:
         cur.execute(
@@ -162,7 +206,15 @@ def olay_isle(
 
     loglandi = False
     gonder = onemli if bildirim is None else bildirim
-    if gonder and bildirim_gerekli(sonuc, 1):
+    if gonder and not bildirim_gerekli(sonuc, 1):
+        h1 = next((u for u in sonuc["ufuklar"] if u["ufuk_gun"] == 1), None)
+        gonder = (
+            h1 is not None
+            and h1["yeterli_veri"]
+            and resmi_karar_mi(conn, tur_kod, aktor_kod, olay_zamani)
+            and not _karar_bildirildi_mi(conn, olay_id, aktor_kod)
+        )
+    if gonder:
         mesaj = bildirim_metni(tur_kod, sonuc)
         with conn.cursor() as cur:
             cur.execute(

@@ -9,6 +9,7 @@ import '../config.dart';
 import '../models/models.dart';
 import '../providers.dart';
 import '../util/format.dart';
+import 'ayarlar_ekrani.dart';
 import 'istatistik.dart';
 import 'ortak.dart';
 
@@ -41,7 +42,10 @@ class _TahminEkraniState extends ConsumerState<TahminEkrani> {
           error: (_, _) => null,
         );
     return Scaffold(
-      appBar: AppBar(title: const Text('Altın kaç TL olur?')),
+      appBar: AppBar(
+        title: const Text('Altın kaç TL olur?'),
+        actions: const [AyarlarDugmesi()],
+      ),
       body: SonucListesi<GuncelTahmin>(
         deger: ref.watch(guncelTahminProvider),
         yenile: () async {
@@ -67,7 +71,7 @@ class _TahminEkraniState extends ConsumerState<TahminEkrani> {
     return [
       if (t.guncelDegil)
         const Align(alignment: Alignment.centerLeft, child: GuncelDegilChip()),
-      _sureSecici(),
+      _sureSecici(t),
       const SizedBox(height: 24),
       if (t.tahminler.isEmpty)
         const Text('Henüz tahmin üretilmedi.')
@@ -80,6 +84,8 @@ class _TahminEkraniState extends ConsumerState<TahminEkrani> {
           olcekAlt: alt,
           olcekUst: ust,
         ),
+        const SizedBox(height: 16),
+        const IsabetKarti(),
         const SizedBox(height: 16),
         _Ayrintilar(tahmin: secili, guncel: t),
       ],
@@ -94,7 +100,15 @@ class _TahminEkraniState extends ConsumerState<TahminEkrani> {
     ];
   }
 
-  Widget _sureSecici() => Container(
+  /// "1 gün sonra" hafta sonu ve akşam yanıltıyordu (pazartesi akşamı bugünü gösteriyordu);
+  /// düğmede tahminin gerçek hedef günü yazar.
+  String _sureMetni(GuncelTahmin t, int ufuk) {
+    final hedef = t.ufuk(ufuk)?.hedefTarih;
+    if (hedef == null) return '$ufuk iş günü';
+    return bugunMu(hedef) ? 'Bugün, ${gunAy(hedef)}' : tarihKisa(hedef);
+  }
+
+  Widget _sureSecici(GuncelTahmin t) => Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
           color: kartRengi,
@@ -102,9 +116,9 @@ class _TahminEkraniState extends ConsumerState<TahminEkrani> {
         ),
         child: Row(
           children: [
-            Expanded(child: _sureDugmesi(1, '1 gün sonra')),
+            Expanded(child: _sureDugmesi(1, _sureMetni(t, 1))),
             const SizedBox(width: 4),
-            Expanded(child: _sureDugmesi(5, '5 gün sonra')),
+            Expanded(child: _sureDugmesi(5, _sureMetni(t, 5))),
           ],
         ),
       );
@@ -382,7 +396,6 @@ class _Ayrintilar extends StatelessWidget {
             ],
             const SizedBox(height: 14),
             SonOlayKarti(olay: guncel.sonOlay, istatistik: guncel.sonOlayIstatistigi),
-            const IsabetKarti(),
           ],
         ),
       ),
@@ -439,6 +452,17 @@ class SonOlayKarti extends StatelessWidget {
 class IsabetKarti extends ConsumerWidget {
   const IsabetKarti({super.key});
 
+  Widget _sonuc(String baslik, int tutan, int toplam) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$toplam tahminde $tutan',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          ),
+          Text(baslik, style: const TextStyle(fontSize: 13, color: solukYaziRengi)),
+        ],
+      );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context).textTheme;
@@ -453,10 +477,20 @@ class IsabetKarti extends ConsumerWidget {
           if (k.degerlendirilen == 0)
             const Text('Henüz değerlendirilmiş tahmin yok')
           else ...[
-            Text('Yön isabeti: ${k.isabetli}/${k.degerlendirilen}'
-                '${k.isabetOrani == null ? '' : ' (${yuzdeOran(k.isabetOrani!)})'}'),
-            if (k.aralikKapsamaOrani != null)
-              Text('Gerçekleşen değerin Q10–Q90 aralığında kalma oranı: ${yuzdeOran(k.aralikKapsamaOrani!)}'),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (k.aralikKapsamaOrani != null)
+                  Expanded(
+                    child: _sonuc(
+                      'Fiyat aralıkta kaldı',
+                      (k.aralikKapsamaOrani! * k.degerlendirilen).round(),
+                      k.degerlendirilen,
+                    ),
+                  ),
+                Expanded(child: _sonuc('Yön doğru çıktı', k.isabetli, k.degerlendirilen)),
+              ],
+            ),
           ],
         ];
       },
@@ -470,8 +504,8 @@ class IsabetKarti extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('İsabet karnesi', style: tema.titleMedium),
-            Text('Son 30 tahmin, 1 günlük ufuk', style: tema.bodySmall),
+            Text('Şimdiye kadar ne kadar tuttu?', style: tema.titleMedium),
+            Text('Sonucu belli olan son 1 günlük tahminler', style: tema.bodySmall),
             const SizedBox(height: 8),
             ...govde,
           ],

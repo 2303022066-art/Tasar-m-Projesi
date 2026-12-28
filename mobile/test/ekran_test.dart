@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gram_altin/config.dart';
 import 'package:gram_altin/data/repository.dart';
+import 'package:gram_altin/util/format.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:http/testing.dart';
@@ -38,6 +39,74 @@ void main() {
     expect(find.text('Kur etkisi'), findsOneWidget);
     expect(find.textContaining('Son güncelleme: 16.12.2026 22:12'), findsOneWidget);
     expect(find.text('güncel değil'), findsNothing);
+  });
+
+  testWidgets('Fiyat: kapanış günü yazar; tatilde ons ve kur son bilinen değerle gelir', (t) async {
+    final j = fixture('fiyat');
+    final son = (j['seri'] as List).last as Map<String, dynamic>;
+    final onceki = (j['seri'] as List).reversed.skip(1).first as Map<String, dynamic>;
+    son['ons_usd'] = null;
+    son['usd_try'] = null;
+    await ac(t, SahteDepo(fiyatJson: j), '/fiyat');
+    expect(find.text('${tarihUzun(son['tarih'] as String)} kapanışı. Anlık fiyat değildir.'), findsOneWidget);
+    final not = gunAy(onceki['tarih'] as String);
+    expect(find.text('Ons altın ($not)'), findsOneWidget);
+    expect(find.text('USD/TRY ($not)'), findsOneWidget);
+    expect(find.text('-'), findsNothing);
+  });
+
+  testWidgets('Fiyat: dönem seçimi ve gram hesaplayıcı', (t) async {
+    await ac(t, SahteDepo(), '/fiyat');
+    await t.tap(find.text('1 hafta'));
+    await t.pumpAndSettle();
+    expect(find.text('Son 6 işlem günü (TL/gr)'), findsOneWidget);
+    expect(find.textContaining('≈'), findsNothing);
+    await t.enterText(find.byType(TextField), '2,5');
+    await t.pumpAndSettle();
+    expect(find.text('≈ 15.372 TL'), findsOneWidget); // 2,5 x 6.148,93
+    await t.enterText(find.byType(TextField), ',');
+    await t.pumpAndSettle();
+    expect(find.textContaining('≈'), findsNothing);
+  });
+
+  testWidgets('Ayarlar: bildirim yapılandırılmadıysa anahtarlar kapalı', (t) async {
+    await ac(t, SahteDepo(), '/ayarlar');
+    expect(find.text('Bu sürümde bildirimler kapalı.'), findsOneWidget);
+    expect(find.text(yasalUyariMetni), findsOneWidget);
+    for (final s in t.widgetList<SwitchListTile>(find.byType(SwitchListTile))) {
+      expect(s.onChanged, isNull);
+    }
+  });
+
+  testWidgets('Haberler: süzgeçler ve benzer haberler', (t) async {
+    Map<String, dynamic> h(int id, String baslik) => {
+          'id': id, 'kaynak': 'gdelt', 'baslik': baslik, 'url': 'https://x$id.com/a',
+          'yayin_zamani': '2026-12-28T10:00:00Z', 'onemli': false,
+          'dil': id == 3 ? 'tr' : 'en', 'duygu_etiketi': 'notr',
+        };
+    final depo = SahteDepo(haberJson: {
+      'ogeler': [
+        h(1, "Trump calls Federal Reserve the US's 'biggest, most dangerous enemy'"),
+        h(2, "Trump calls Fed America's 'biggest and most dangerous enemy' over China"),
+        h(3, 'Gram altın güne değer kaybederek başladı'),
+      ],
+    });
+    await ac(t, depo, '/haberler');
+    expect(find.text('1 benzer haber'), findsOneWidget);
+    expect(find.textContaining('x2.com'), findsNothing);
+    await t.tap(find.text('1 benzer haber'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('x2.com'), findsOneWidget);
+
+    await t.tap(find.text('Altın'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Trump'), findsNothing);
+    expect(find.textContaining('Gram altın güne'), findsOneWidget);
+    expect(find.text('Nötr'), findsNothing); // Türkçe haberde duygu etiketi yok
+    expect(depo.istenenDil, isNull);
+    await t.tap(find.text('Türkçe'));
+    await t.pumpAndSettle();
+    expect(depo.istenenDil, 'tr');
   });
 
   testWidgets('Yasal uyarı dört sekmenin hepsinde tam bir kez görünür', (t) async {
@@ -76,7 +145,10 @@ void main() {
     expect(find.text('15.12 fiyatı: 6.149 TL'), findsOneWidget);
     expect(find.textContaining('Belirsiz, yükseliş %53'), findsOneWidget);
 
-    await t.tap(find.text('5 gün sonra'));
+    expect(find.text('16 Ara Çar'), findsOneWidget); // düğmede gerçek hedef günü
+    expect(find.text('Henüz değerlendirilmiş tahmin yok'), findsOneWidget); // karne açıkta
+
+    await t.tap(find.text('22 Ara Sal'));
     await t.pumpAndSettle();
     expect(find.text('22 Aralık 2026 Salı için beklenen aralık'), findsOneWidget);
     expect(find.text('5.875 – 6.643 TL'), findsOneWidget);
@@ -91,12 +163,11 @@ void main() {
 
     await ayrintilariAc(t);
     expect(find.text(safModeliNotu), findsOneWidget);
-    expect(find.textContaining('1 günlük tahmin'), findsOneWidget);
+    expect(find.text('1 günlük tahmin (h=1)'), findsOneWidget);
     expect(find.textContaining('Tipik (Q50): %0,17'), findsOneWidget);
     expect(find.textContaining('Aralık (Q10–Q90): %-2,35 ile %2,98'), findsOneWidget);
     expect(find.textContaining('ons altın fiyatı ağırlıklı'), findsWidgets);
     expect(find.text('Son olay'), findsOneWidget);
-    expect(find.text('Henüz değerlendirilmiş tahmin yok'), findsOneWidget);
     expect(find.text(yasalUyariMetni), findsOneWidget);
   });
 

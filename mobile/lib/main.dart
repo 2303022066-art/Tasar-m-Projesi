@@ -7,6 +7,7 @@ import 'bildirim/bildirim_istemcisi.dart';
 import 'bildirim/bildirim_servisi.dart';
 import 'config.dart';
 import 'data/repository.dart';
+import 'data/tercihler.dart';
 import 'providers.dart';
 import 'routes.dart';
 
@@ -20,23 +21,28 @@ Future<void> main() async {
   final router = yonlendiriciOlustur();
   DerinBaglantiKoprusu.baslat(router);
   final depo = ApiGramRepository(baseUrl: apiUrl, prefs: prefs, zamanAsimi: istekZamanAsimi);
+  final tercihler = Tercihler(prefs);
+  final bildirim = firebaseYapilandirildi
+      ? BildirimServisi(
+          depo: depo,
+          istemci: FirebaseBildirimIstemcisi(),
+          git: router.go,
+          onPlanGosterici: snackBarGosterici(router.go),
+          tercihler: tercihler,
+        )
+      : null;
   runApp(
     ProviderScope(
       // Otomatik yeniden deneme kapalı: hata/çevrimdışı durumu hemen gösterilir.
       retry: (_, _) => null,
       overrides: [
         repositoryProvider.overrideWithValue(depo),
+        tercihlerProvider.overrideWithValue(tercihler),
+        bildirimServisiProvider.overrideWithValue(bildirim),
       ],
       child: GramAltinUygulamasi(router: router, mesajAnahtari: mesajAnahtari),
     ),
   );
-  if (firebaseYapilandirildi) {
-    // Hatalar serviste yakalanır; uygulama bildirimsiz de çalışır.
-    BildirimServisi(
-      depo: depo,
-      istemci: FirebaseBildirimIstemcisi(),
-      git: router.go,
-      onPlanGosterici: snackBarGosterici(router.go),
-    ).baslat();
-  }
+  // Hatalar serviste yakalanır; uygulama bildirimsiz de çalışır.
+  bildirim?.baslat();
 }

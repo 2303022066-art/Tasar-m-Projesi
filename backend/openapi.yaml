@@ -81,6 +81,10 @@ paths:
         - name: yalnizca_onemli
           in: query
           schema: { type: boolean, default: false }
+        - name: dil
+          in: query
+          description: Haberin dili (2026-12-28 eki; isteğe bağlı, eski istemcileri etkilemez)
+          schema: { type: string, enum: [tr, en] }
       responses:
         "200":
           description: Haber listesi
@@ -293,6 +297,7 @@ components:
         baslik: { type: string }
         ozet: { type: string, nullable: true }
         url: { type: string, nullable: true }
+        dil: { type: string, nullable: true, description: "tr | en; bilinmiyorsa null" }
         yayin_zamani: { type: string, format: date-time }
         duygu_skoru: { type: number, minimum: -1, maximum: 1, nullable: true }
         duygu_etiketi: { type: string, enum: [pozitif, negatif, notr], nullable: true }

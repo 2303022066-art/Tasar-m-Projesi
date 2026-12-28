@@ -19,6 +19,16 @@ void main() {
       expect(sayi(49.936, basamak: 4), '49,9360');
       expect(sayi(-1234567.891), '-1.234.567,89');
     });
+    test('miktar okuma', () {
+      expect(miktarOku('2,5'), 2.5);
+      expect(miktarOku('2.5'), 2.5);
+      expect(miktarOku('1.000'), 1000);
+      expect(miktarOku('1.250,5'), 1250.5);
+      expect(miktarOku('0.500'), 0.5);
+      for (final m in ['', ',', '0', '1,2,3']) {
+        expect(miktarOku(m), isNull, reason: m);
+      }
+    });
     test('TSİ', () {
       expect(tsiTarihSaat(DateTime.utc(2026, 12, 16, 19, 12)), '16.12.2026 22:12');
     });

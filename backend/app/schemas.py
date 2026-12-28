@@ -76,6 +76,7 @@ class Haber(BaseModel):
     baslik: str
     ozet: str | None
     url: str | None
+    dil: str | None
     yayin_zamani: UtcZaman
     duygu_skoru: float | None
     duygu_etiketi: Literal["pozitif", "negatif", "notr"] | None
