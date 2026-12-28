@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import 'bildirim/bildirim_servisi.dart';
 import 'data/repository.dart';
@@ -19,6 +20,25 @@ final bildirimServisiProvider = Provider<BildirimServisi?>((ref) => null);
 /// Yaklaşık bir yıllık işlem günü tek istekte alınır; dönem seçimi telefonda dilimlenir.
 /// Böylece dönem değiştirmek beklemez ve çevrimdışı da çalışır.
 const int fiyatGunSayisi = 250;
+
+/// Koyu / açık / telefona uy seçimi. Varsayılan koyu.
+class Gorunum extends Notifier<ThemeMode> {
+  @override
+  ThemeMode build() {
+    final kayitli = ref.watch(tercihlerProvider).gorunum;
+    return ThemeMode.values.firstWhere(
+      (m) => m.name == kayitli,
+      orElse: () => ThemeMode.dark,
+    );
+  }
+
+  void ayarla(ThemeMode mod) {
+    state = mod;
+    ref.read(tercihlerProvider).gorunumYaz(mod.name);
+  }
+}
+
+final gorunumProvider = NotifierProvider<Gorunum, ThemeMode>(Gorunum.new);
 
 final fiyatProvider = FutureProvider.autoDispose<Sonuc<FiyatYaniti>>(
   (ref) => ref.watch(repositoryProvider).fiyat(gun: fiyatGunSayisi),

@@ -62,12 +62,10 @@ GoRouter yonlendiriciOlustur({String baslangic = '/fiyat'}) {
           StatefulShellBranch(routes: [
             GoRoute(path: '/takvim', builder: (_, _) => const TakvimEkrani()),
           ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/ayarlar', builder: (_, _) => const AyarlarEkrani()),
+          ]),
         ],
-      ),
-      GoRoute(
-        path: '/ayarlar',
-        parentNavigatorKey: _kokAnahtar,
-        builder: (_, _) => const AyarlarEkrani(),
       ),
       GoRoute(
         path: '/olay/:id',
@@ -127,7 +125,7 @@ class AnaIskelet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: kabuk,
-      // Yasal uyarı dört sekmenin hepsinde, alt menünün hemen üstünde sabit (yönerge Faz 5:
+      // Yasal uyarı bütün sekmelerin hepsinde, alt menünün hemen üstünde sabit (yönerge Faz 5:
       // "yasal uyarı her yerde"). Olay ayrıntısı kabuk dışında; kendi şeridi var.
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
@@ -142,6 +140,7 @@ class AnaIskelet extends StatelessWidget {
               NavigationDestination(icon: Icon(Icons.newspaper), label: 'Haberler'),
               NavigationDestination(icon: Icon(Icons.insights), label: 'Tahmin'),
               NavigationDestination(icon: Icon(Icons.calendar_month), label: 'Takvim'),
+              NavigationDestination(icon: Icon(Icons.settings), label: 'Ayarlar'),
             ],
           ),
         ],

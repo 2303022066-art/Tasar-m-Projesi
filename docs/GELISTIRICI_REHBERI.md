@@ -60,7 +60,7 @@ flowchart LR
 | `ml/notify/gunluk_ozet.py` | İsteğe bağlı günlük özet bildirimi (FCM konusu `gunluk_ozet`) |
 | `ml/tests/` | Python testleri |
 | `backend/` | FastAPI uygulaması, `openapi.yaml`, Dockerfile, API testleri ve yük testi |
-| `mobile/` | Flutter Android uygulaması (4 sekme: Fiyat, Haberler, Tahmin, Takvim; sağ üstte Ayarlar) |
+| `mobile/` | Flutter Android uygulaması (5 sekme: Fiyat, Haberler, Tahmin, Takvim, Ayarlar) |
 | `db/` | `migrations/001_init.sql` (kilitli şema), `roller.sql` (API'nin kısıtlı rolü) |
 | `config/` | YAML ayarları: göstergeler, aktörler, olay türleri, eşikler, kaynaklar, model protokolü, katalog CSV'leri |
 | `docs/` | Faz raporları (`faz_raporlari/FAZ_0..4.md`), geri test raporu, katalog özeti, ekran görüntüleri |

@@ -5,17 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../app.dart';
 import '../models/models.dart';
 import '../providers.dart';
+import '../renkler.dart';
 import '../util/format.dart';
-import 'ayarlar_ekrani.dart';
 import 'ortak.dart';
 
 /// Uygulamanın geri kalanı gibi log getirisi.
 double _getiri(double yeni, double eski) => math.log(yeni / eski);
 
-Color _degisimRengi(double d) => d < 0 ? dususRengi : yukselisRengi;
+Color _degisimRengi(Renkler r, double d) => d < 0 ? r.dusus : r.yukselis;
 
 /// Grafik dönemleri: etiket -> işlem günü sayısı.
 const _donemler = {'1 hafta': 6, '1 ay': 22, '1 yıl': fiyatGunSayisi};
@@ -33,7 +32,7 @@ class _FiyatEkraniState extends ConsumerState<FiyatEkrani> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Fiyat'), actions: const [AyarlarDugmesi()]),
+      appBar: AppBar(title: const Text('Fiyat')),
       body: SonucListesi<FiyatYaniti>(
         deger: ref.watch(fiyatProvider),
         yenile: () async {
@@ -46,6 +45,7 @@ class _FiyatEkraniState extends ConsumerState<FiyatEkrani> {
   }
 
   List<Widget> _icerik(BuildContext context, FiyatYaniti f) {
+    final r = context.renkler;
     final hepsi = f.seri.where((p) => p.gramAltin != null).toList();
     final dolu = hepsi.sublist(math.max(0, hepsi.length - _donemler[_donem]!));
     // Ons piyasası kapalıyken (ör. Noel) son bilinen değer, günüyle birlikte gösterilir.
@@ -65,9 +65,9 @@ class _FiyatEkraniState extends ConsumerState<FiyatEkrani> {
     return [
       if (f.guncelDegil)
         const Align(alignment: Alignment.centerLeft, child: GuncelDegilChip()),
-      const Text(
+      Text(
         'Gram altın (prim hariç, teorik)',
-        style: TextStyle(fontSize: 14, color: solukYaziRengi),
+        style: TextStyle(fontSize: 14, color: r.soluk),
       ),
       const SizedBox(height: 4),
       FittedBox(
@@ -78,7 +78,7 @@ class _FiyatEkraniState extends ConsumerState<FiyatEkrani> {
           style: TextStyle(
             fontSize: 38,
             fontWeight: FontWeight.w700,
-            color: degisim == null ? yaziRengi : _degisimRengi(degisim),
+            color: degisim == null ? r.yazi : _degisimRengi(r, degisim),
           ),
         ),
       ),
@@ -88,7 +88,7 @@ class _FiyatEkraniState extends ConsumerState<FiyatEkrani> {
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w600,
-            color: _degisimRengi(degisim),
+            color: _degisimRengi(r, degisim),
           ),
         ),
       if (sonDolu != null)
@@ -96,18 +96,18 @@ class _FiyatEkraniState extends ConsumerState<FiyatEkrani> {
           padding: const EdgeInsets.only(top: 6),
           child: Text(
             '${tarihUzun(sonDolu.tarih)} kapanışı. Anlık fiyat değildir.',
-            style: const TextStyle(fontSize: 13, color: solukYaziRengi),
+            style: TextStyle(fontSize: 13, color: r.soluk),
           ),
         ),
       const SizedBox(height: 18),
       Row(
         children: [
           Expanded(
-            child: _deger('Ons altın${_gunNotu(sonOns, sonDolu)}',
+            child: _deger(r, 'Ons altın${_gunNotu(sonOns, sonDolu)}',
                 sonOns == null ? '-' : '${sayi(sonOns.onsUsd!)} USD'),
           ),
           Expanded(
-            child: _deger('USD/TRY${_gunNotu(sonKur, sonDolu)}',
+            child: _deger(r, 'USD/TRY${_gunNotu(sonKur, sonDolu)}',
                 sonKur == null ? '-' : sayi(sonKur.usdTry!, basamak: 4)),
           ),
         ],
@@ -117,10 +117,10 @@ class _FiyatEkraniState extends ConsumerState<FiyatEkrani> {
         Row(
           children: [
             Expanded(
-              child: _deger('Dönemin en yükseği', sayi(fiyatlar.reduce(math.max))),
+              child: _deger(r, 'Dönemin en yükseği', sayi(fiyatlar.reduce(math.max))),
             ),
             Expanded(
-              child: _deger('Dönemin en düşüğü', sayi(fiyatlar.reduce(math.min))),
+              child: _deger(r, 'Dönemin en düşüğü', sayi(fiyatlar.reduce(math.min))),
             ),
           ],
         ),
@@ -147,7 +147,7 @@ class _FiyatEkraniState extends ConsumerState<FiyatEkrani> {
       const SizedBox(height: 10),
       Text(
         'Son ${dolu.length} işlem günü (TL/gr)',
-        style: const TextStyle(fontSize: 13, color: solukYaziRengi),
+        style: TextStyle(fontSize: 13, color: r.soluk),
       ),
       const SizedBox(height: 8),
       if (!yeterli)
@@ -157,9 +157,9 @@ class _FiyatEkraniState extends ConsumerState<FiyatEkrani> {
         // Bir yılda günlük çubuklar okunmayacak kadar incelir.
         if (dolu.length <= 60) ...[
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Günlük değişim',
-            style: TextStyle(fontSize: 13, color: solukYaziRengi),
+            style: TextStyle(fontSize: 13, color: r.soluk),
           ),
           const SizedBox(height: 8),
           GunlukDegisimCubuklari(fiyatlar: fiyatlar),
@@ -168,6 +168,7 @@ class _FiyatEkraniState extends ConsumerState<FiyatEkrani> {
       if (etkiVar) ...[
         const SizedBox(height: 18),
         _etkiKutusu(
+          r,
           _getiri(sonDolu!.onsUsd!, onceki!.onsUsd!),
           _getiri(sonDolu.usdTry!, onceki.usdTry!),
         ),
@@ -177,7 +178,7 @@ class _FiyatEkraniState extends ConsumerState<FiyatEkrani> {
         f.sonGuncelleme == null
             ? 'Son güncelleme: -'
             : 'Son güncelleme: ${tsiTarihSaat(f.sonGuncelleme!)} (TSİ)',
-        style: const TextStyle(fontSize: 12, color: solukYaziRengi),
+        style: TextStyle(fontSize: 12, color: r.soluk),
       ),
     ];
   }
@@ -186,30 +187,30 @@ class _FiyatEkraniState extends ConsumerState<FiyatEkrani> {
   String _gunNotu(FiyatNoktasi? deger, FiyatNoktasi? gram) =>
       deger == null || gram == null || deger.tarih == gram.tarih ? '' : ' (${gunAy(deger.tarih)})';
 
-  Widget _deger(String baslik, String deger) => Column(
+  Widget _deger(Renkler r, String baslik, String deger) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(baslik, style: const TextStyle(fontSize: 12, color: solukYaziRengi)),
+          Text(baslik, style: TextStyle(fontSize: 12, color: r.soluk)),
           const SizedBox(height: 4),
           Text(deger, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         ],
       );
 
-  Widget _etkiKutusu(double ons, double kur) => Container(
+  Widget _etkiKutusu(Renkler r, double ons, double kur) => Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: kartRengi,
+          color: r.kart,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
           children: [
-            Expanded(child: _etki('Ons etkisi', ons)),
-            Expanded(child: _etki('Kur etkisi', kur)),
+            Expanded(child: _etki(r, 'Ons etkisi', ons)),
+            Expanded(child: _etki(r, 'Kur etkisi', kur)),
           ],
         ),
       );
 
-  Widget _etki(String baslik, double d) => Column(
+  Widget _etki(Renkler r, String baslik, double d) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(baslik, style: const TextStyle(fontSize: 13)),
@@ -219,7 +220,7 @@ class _FiyatEkraniState extends ConsumerState<FiyatEkrani> {
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: _degisimRengi(d),
+              color: _degisimRengi(r, d),
             ),
           ),
         ],
@@ -264,11 +265,12 @@ class _GramHesaplayiciState extends ConsumerState<GramHesaplayici> {
 
   @override
   Widget build(BuildContext context) {
+    final r = context.renkler;
     final g = _gram;
     final fark = g == null || widget.fark == null ? null : g * widget.fark!;
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: kartRengi, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: r.kart, borderRadius: BorderRadius.circular(8)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -293,7 +295,7 @@ class _GramHesaplayiciState extends ConsumerState<GramHesaplayici> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Text('gram', style: TextStyle(fontSize: 15, color: solukYaziRengi)),
+              Text('gram', style: TextStyle(fontSize: 15, color: r.soluk)),
             ],
           ),
           if (g != null) ...[
@@ -305,12 +307,12 @@ class _GramHesaplayiciState extends ConsumerState<GramHesaplayici> {
             if (fark != null)
               Text(
                 '${fark < 0 ? '−' : '+'}${sayi(fark.abs(), basamak: 0)} TL önceki güne göre',
-                style: TextStyle(fontSize: 13, color: _degisimRengi(fark)),
+                style: TextStyle(fontSize: 13, color: _degisimRengi(r, fark)),
               ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Teorik değerdir; kuyumcu ve banka fiyatı farklı olur.',
-              style: TextStyle(fontSize: 12, color: solukYaziRengi),
+              style: TextStyle(fontSize: 12, color: r.soluk),
             ),
           ],
         ],
@@ -329,7 +331,8 @@ class GramGrafigi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const eksenYazisi = TextStyle(fontSize: 10, color: solukYaziRengi);
+    final r = context.renkler;
+    final eksenYazisi = TextStyle(fontSize: 10, color: r.soluk);
     final degerler = noktalar.map((p) => p.gramAltin!).toList();
     final en = degerler.reduce(math.min);
     final eb = degerler.reduce(math.max);
@@ -352,13 +355,13 @@ class GramGrafigi extends StatelessWidget {
                 show: true,
                 drawVerticalLine: false,
                 getDrawingHorizontalLine: (_) =>
-                    const FlLine(color: cizgiRengi, strokeWidth: 1),
+                    FlLine(color: r.cizgi, strokeWidth: 1),
               ),
               extraLinesData: ExtraLinesData(
                 horizontalLines: [
                   HorizontalLine(
                     y: degerler.last,
-                    color: solukYaziRengi,
+                    color: r.soluk,
                     strokeWidth: 1,
                     dashArray: [3, 4],
                   ),
@@ -370,14 +373,14 @@ class GramGrafigi extends StatelessWidget {
                   maxContentWidth: 200,
                   fitInsideHorizontally: true,
                   fitInsideVertically: true,
-                  getTooltipColor: (_) => cizgiRengi,
+                  getTooltipColor: (_) => r.cizgi,
                   getTooltipItems: (noktalari) => [
                     for (final n in noktalari)
                       LineTooltipItem(
                         dokunmaMetni(noktalar[n.x.toInt()]),
-                        const TextStyle(
+                        TextStyle(
                           fontSize: 13,
-                          color: yaziRengi,
+                          color: r.yazi,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -424,7 +427,7 @@ class GramGrafigi extends StatelessWidget {
                       FlSpot(i.toDouble(), noktalar[i].gramAltin!),
                   ],
                   isCurved: false,
-                  color: sariRenk,
+                  color: r.vurgu,
                   barWidth: 2,
                   dotData: const FlDotData(show: false),
                 ),
@@ -457,7 +460,7 @@ class GunlukDegisimCubuklari extends StatelessWidget {
         child: SizedBox(
           height: 64,
           width: double.infinity,
-          child: CustomPaint(painter: _CubukCizici(degisimler)),
+          child: CustomPaint(painter: _CubukCizici(degisimler, context.renkler)),
         ),
       ),
     );
@@ -465,8 +468,9 @@ class GunlukDegisimCubuklari extends StatelessWidget {
 }
 
 class _CubukCizici extends CustomPainter {
-  const _CubukCizici(this.degisimler);
+  const _CubukCizici(this.degisimler, this.r);
   final List<double> degisimler;
+  final Renkler r;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -479,11 +483,12 @@ class _CubukCizici extends CustomPainter {
       final boy = enBuyuk == 0 ? 1.0 : math.max(1.0, d.abs() / enBuyuk * orta);
       canvas.drawRect(
         Rect.fromLTWH(i * adim + adim * 0.15, d < 0 ? orta : orta - boy, adim * 0.7, boy),
-        Paint()..color = _degisimRengi(d),
+        Paint()..color = _degisimRengi(r, d),
       );
     }
   }
 
   @override
-  bool shouldRepaint(_CubukCizici eski) => eski.degisimler != degisimler;
+  bool shouldRepaint(_CubukCizici eski) =>
+      eski.degisimler != degisimler || eski.r != r;
 }

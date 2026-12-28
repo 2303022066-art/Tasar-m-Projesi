@@ -7,6 +7,8 @@ class Tercihler {
   final SharedPreferences? _prefs;
   final _bellek = <String, Object>{};
 
+  /// 0.5.1'deki anahtar; güncelleyen kullanıcının seçimi korunur.
+  static const gorunumAnahtari = 'ayar.gorunum';
   static const _gram = 'tercih:gram';
   static const _olay = 'tercih:olay_bildirimi';
   static const _ozet = 'tercih:gunluk_ozet';
@@ -21,6 +23,14 @@ class Tercihler {
       _bellek[_gram] = v;
       await _prefs?.setDouble(_gram, v);
     }
+  }
+
+  /// ThemeMode adı ("dark", "light", "system"); seçilmediyse null.
+  String? get gorunum =>
+      _prefs?.getString(gorunumAnahtari) ?? _bellek[gorunumAnahtari] as String?;
+  Future<void> gorunumYaz(String v) async {
+    _bellek[gorunumAnahtari] = v;
+    await _prefs?.setString(gorunumAnahtari, v);
   }
 
   bool get olayBildirimi => _oku(_olay, true);
