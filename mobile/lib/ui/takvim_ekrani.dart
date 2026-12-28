@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../app.dart';
 import '../models/models.dart';
 import '../providers.dart';
+import '../renkler.dart';
 import '../util/format.dart';
 import 'haberler_ekrani.dart' show disBaglantiAc;
 import 'ortak.dart';
@@ -58,10 +58,10 @@ class TakvimEkrani extends ConsumerWidget {
                     ),
                     Text(
                       _kalanGun(t),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: sariRenk,
+                        color: context.renkler.vurgu,
                       ),
                     ),
                   ],
@@ -82,6 +82,7 @@ class _Oge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final r = context.renkler;
     final toplanti = oge.tip == 'toplanti';
     final altBilgi = [
       toplanti ? 'Toplantı' : 'Veri açıklaması',
@@ -103,13 +104,13 @@ class _Oge extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: cizgiRengi,
+                  color: r.cizgi,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Icon(
                   toplanti ? Icons.groups : Icons.bar_chart,
                   size: 22,
-                  color: toplanti ? sariRenk : yaziRengi,
+                  color: toplanti ? r.vurgu : r.yazi,
                 ),
               ),
               const SizedBox(width: 12),
@@ -128,10 +129,10 @@ class _Oge extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       altBilgi,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         height: 1.4,
-                        color: solukYaziRengi,
+                        color: r.soluk,
                       ),
                     ),
                   ],
@@ -139,7 +140,7 @@ class _Oge extends StatelessWidget {
               ),
               if (oge.kaynakUrl != null) ...[
                 const SizedBox(width: 8),
-                const Icon(Icons.open_in_new, size: 18, color: solukYaziRengi),
+                Icon(Icons.open_in_new, size: 18, color: r.soluk),
               ],
             ],
           ),

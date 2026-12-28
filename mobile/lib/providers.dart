@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data/repository.dart';
 import 'models/models.dart';
@@ -7,6 +9,30 @@ import 'models/models.dart';
 final repositoryProvider = Provider<GramRepository>(
   (ref) => throw UnimplementedError('repositoryProvider override edilmedi'),
 );
+
+/// Kalıcı ayarlar; main.dart'ta override edilir. null ise ayarlar yalnızca bellekte kalır.
+final tercihlerProvider = Provider<SharedPreferences?>((ref) => null);
+
+/// Koyu / açık / telefona uy seçimi. Varsayılan koyu.
+class Gorunum extends Notifier<ThemeMode> {
+  static const anahtar = 'ayar.gorunum';
+
+  @override
+  ThemeMode build() {
+    final kayitli = ref.watch(tercihlerProvider)?.getString(anahtar);
+    return ThemeMode.values.firstWhere(
+      (m) => m.name == kayitli,
+      orElse: () => ThemeMode.dark,
+    );
+  }
+
+  void ayarla(ThemeMode mod) {
+    state = mod;
+    ref.read(tercihlerProvider)?.setString(anahtar, mod.name);
+  }
+}
+
+final gorunumProvider = NotifierProvider<Gorunum, ThemeMode>(Gorunum.new);
 
 final fiyatProvider = FutureProvider.autoDispose<Sonuc<FiyatYaniti>>(
   (ref) => ref.watch(repositoryProvider).fiyat(gun: 30),

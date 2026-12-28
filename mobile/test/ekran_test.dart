@@ -3,7 +3,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gram_altin/config.dart';
+import 'package:gram_altin/data/beklentiler.dart';
 import 'package:gram_altin/data/repository.dart';
+import 'package:gram_altin/providers.dart';
+import 'package:gram_altin/routes.dart';
+import 'package:gram_altin/app.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:http/testing.dart';
@@ -40,8 +45,8 @@ void main() {
     expect(find.text('güncel değil'), findsNothing);
   });
 
-  testWidgets('Yasal uyarı dört sekmenin hepsinde tam bir kez görünür', (t) async {
-    for (final yol in ['/fiyat', '/haberler', '/tahmin', '/takvim']) {
+  testWidgets('Yasal uyarı beş sekmenin hepsinde tam bir kez görünür', (t) async {
+    for (final yol in ['/fiyat', '/haberler', '/tahmin', '/takvim', '/ayarlar']) {
       await ac(t, SahteDepo(), yol);
       expect(find.text(yasalUyariMetni), findsOneWidget, reason: yol);
     }
@@ -66,6 +71,30 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Olay ayrıntısı'), findsOneWidget);
     expect(find.text(yasalUyariMetni), findsOneWidget);
+  });
+
+  testWidgets('Haberler: Beklentiler bölümü', (t) async {
+    await ac(t, SahteDepo(), '/haberler');
+    expect(find.text('Merkez Bankası'), findsNothing);
+    await t.tap(find.text('Beklentiler'));
+    await t.pumpAndSettle();
+    expect(find.text('2027 sonu için kim ne bekliyor?'), findsOneWidget);
+    expect(find.text('Merkez Bankası'), findsOneWidget);
+    expect(find.text('%21 – %26,5'), findsOneWidget);
+    expect(find.text('61,7 – 61,89 TL'), findsOneWidget);
+    expect(find.text('4.500 – 5.000 USD'), findsOneWidget);
+    expect(find.textContaining('bizim modelimizin değil'), findsOneWidget);
+    await t.tap(find.text('Son haberler'));
+    await t.pumpAndSettle();
+    expect(find.text('Yalnızca önemli'), findsOneWidget);
+  });
+
+  test('Her beklentinin kaynağı var', () {
+    for (final g in beklentiGruplari) {
+      for (final b in g.beklentiler) {
+        expect(Uri.parse(b.kaynakUrl).isScheme('https'), isTrue, reason: b.kurum);
+      }
+    }
   });
 
   testWidgets('Tahmin: TL aralığı ve süre seçimi', (t) async {
@@ -132,6 +161,51 @@ void main() {
     await ac(t, SahteDepo(), '/takvim');
     expect(find.text('8 Ocak 2027 Cuma'), findsOneWidget);
     expect(find.textContaining('TCMB PPK'), findsOneWidget);
+  });
+
+  testWidgets('Ayarlar: açık görünüm seçilir ve kaydedilir', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await t.pumpWidget(ProviderScope(
+      retry: (_, _) => null,
+      overrides: [
+        repositoryProvider.overrideWithValue(SahteDepo()),
+        tercihlerProvider.overrideWithValue(prefs),
+      ],
+      child: GramAltinUygulamasi(router: yonlendiriciOlustur(baslangic: '/ayarlar')),
+    ));
+    await t.pumpAndSettle();
+    Brightness parlaklik() => Theme.of(t.element(find.text('Görünüm'))).brightness;
+    expect(parlaklik(), Brightness.dark);
+    await t.tap(find.text('Açık'));
+    await t.pumpAndSettle();
+    expect(parlaklik(), Brightness.light);
+    expect(prefs.getString(Gorunum.anahtar), 'light');
+  });
+
+  testWidgets('Açık görünümde bütün sekmeler açılır', (t) async {
+    SharedPreferences.setMockInitialValues({Gorunum.anahtar: 'light'});
+    final prefs = await SharedPreferences.getInstance();
+    t.view.physicalSize = const Size(800, 3000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    for (final yol in ['/fiyat', '/haberler', '/tahmin', '/takvim', '/ayarlar']) {
+      await t.pumpWidget(ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          repositoryProvider.overrideWithValue(SahteDepo()),
+          tercihlerProvider.overrideWithValue(prefs),
+        ],
+        child: GramAltinUygulamasi(router: yonlendiriciOlustur(baslangic: yol)),
+      ));
+      await t.pumpAndSettle();
+      expect(find.text(yasalUyariMetni), findsOneWidget, reason: yol);
+    }
+  });
+
+  test('Ayarlardaki sürüm pubspec ile aynı', () {
+    final satir = File('pubspec.yaml').readAsLinesSync().firstWhere((s) => s.startsWith('version:'));
+    expect(satir.split(':')[1].trim().split('+').first, uygulamaSurumu);
   });
 
   testWidgets('Olay ayrıntısı: yasal uyarı ve motor sonuçları', (t) async {
